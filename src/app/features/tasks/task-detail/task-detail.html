@@ -1,0 +1,169 @@
+<section class="detail-section">
+  <div class="top-bar">
+    <a class="back-link" routerLink="/tasks">&larr; Back to Tasks</a>
+
+    @if (canManageTask()) {
+      <div class="action-buttons">
+        <button type="button" class="btn-secondary" (click)="toggleEdit()">
+          {{ editing() ? 'Cancel Edit' : 'Edit Task' }}
+        </button>
+        <button
+          type="button"
+          class="btn-danger"
+          [disabled]="deleting()"
+          (click)="onDelete()"
+        >
+          {{ deleting() ? 'Deleting...' : 'Delete Task' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (task(); as currentTask) {
+    <div class="detail-card">
+      <div class="detail-header">
+        <div>
+          <span class="task-badge">{{ currentTask.id }}</span>
+          <h1 class="detail-title">{{ currentTask.title }}</h1>
+        </div>
+        <span class="status-pill" [class]="'status-pill status-' + currentTask.status">
+          {{ currentTask.status }}
+        </span>
+      </div>
+
+      @if (actionError(); as err) {
+        <p class="detail-error">{{ err }}</p>
+      }
+
+      <hr class="divider" />
+
+      @if (editing()) {
+        <form class="edit-form" [formGroup]="editForm" (ngSubmit)="onSaveEdit()">
+          <div class="form-group">
+            <label class="meta-label" for="edit-title">Title</label>
+            <input id="edit-title" class="form-input" type="text" formControlName="title" />
+            @if (editForm.controls.title.touched && editForm.controls.title.invalid) {
+              <span class="field-error">Title is required.</span>
+            }
+            @if (fieldErrors()['title']; as errs) {
+              <span class="field-error">{{ errs[0] }}</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="meta-label" for="edit-status">Status</label>
+            <select id="edit-status" class="form-input" formControlName="status">
+              <option value="todo">Todo</option>
+              <option value="doing">Doing</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="meta-label" for="edit-desc">Description</label>
+            <textarea
+              id="edit-desc"
+              class="form-input"
+              rows="3"
+              formControlName="description"
+            ></textarea>
+          </div>
+
+          <div class="edit-actions">
+            <button type="submit" class="btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p class="detail-body">{{ currentTask.description }}</p>
+      }
+
+      <div class="detail-meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Project</span>
+          <span class="meta-value">{{ currentTask.project }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Assignee</span>
+          <span class="meta-value">{{ currentTask.assignee }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Due Date</span>
+          <span class="meta-value">{{ currentTask.dueDate }}</span>
+        </div>
+      </div>
+
+      @if (canManageTask()) {
+        <div class="status-controls">
+          <span class="meta-label">Assign To</span>
+          <form class="assign-form" [formGroup]="assignForm" (ngSubmit)="onAssign()">
+            <select class="form-input assign-select" formControlName="assignee_id">
+              <option value="">-- Select user --</option>
+              @for (user of assignableUsers(); track user.id) {
+                <option [value]="user.id">{{ user.name }} ({{ user.email }})</option>
+              }
+            </select>
+            <button type="submit" class="btn-primary" [disabled]="assigning()">
+              {{ assigning() ? 'Assigning...' : 'Assign' }}
+            </button>
+          </form>
+          @if (assignForm.controls.assignee_id.touched && assignForm.controls.assignee_id.invalid) {
+            <span class="field-error">Please select an assignee.</span>
+          }
+          @if (fieldErrors()['assignee_id']; as errs) {
+            <span class="field-error">{{ errs[0] }}</span>
+          }
+          @if (assignSuccess(); as successMsg) {
+            <p class="detail-success">{{ successMsg }}</p>
+          }
+          @if (assignError(); as errMsg) {
+            <p class="detail-error">{{ errMsg }}</p>
+          }
+        </div>
+      }
+
+      <div class="status-controls">
+        <span class="meta-label">Change Status</span>
+        <div class="status-btn-group">
+          <button
+            type="button"
+            class="change-status-btn btn-todo"
+            [class.active]="currentTask.status === 'todo'"
+            (click)="changeStatus('todo')"
+          >
+            Todo
+          </button>
+          <button
+            type="button"
+            class="change-status-btn btn-doing"
+            [class.active]="currentTask.status === 'doing'"
+            (click)="changeStatus('doing')"
+          >
+            Doing
+          </button>
+          <button
+            type="button"
+            class="change-status-btn btn-done"
+            [class.active]="currentTask.status === 'done'"
+            (click)="changeStatus('done')"
+          >
+            Done
+          </button>
+        </div>
+        @if (error(); as errorMsg) {
+          <p class="detail-error">{{ errorMsg }}</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="detail-card">
+      <div class="detail-header">
+        <h1 class="detail-title">Task Not Found</h1>
+        <span class="task-badge">ID: {{ id() }}</span>
+      </div>
+      <hr class="divider" />
+      <p class="detail-body">No task found with ID "{{ id() }}".</p>
+    </div>
+  }
+</section>

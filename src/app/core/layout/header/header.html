@@ -1,0 +1,20 @@
+<header class="header">
+  <a class="header-brand" routerLink="/tasks">
+    <span class="brand-logo">TT</span>
+    <span class="brand-title">Task-Tracker</span>
+  </a>
+  <div class="header-actions">
+    @if (isAuthenticated()) {
+      <span class="done-badge">Done: {{ doneCount() }}</span>
+      @if (user(); as currentUser) {
+        <span class="user-badge" [title]="currentUser.email">
+          <span class="user-avatar">{{ currentUser.name.charAt(0).toUpperCase() }}</span>
+          <span class="user-name">{{ currentUser.name }} ({{ currentUser.email }})</span>
+        </span>
+      }
+      <button type="button" class="login-btn" (click)="onLogout()">Logout</button>
+    } @else {
+      <a class="login-btn" routerLink="/login" routerLinkActive="active">Login</a>
+    }
+  </div>
+</header>
