@@ -37,6 +37,7 @@ export class TaskDetail implements OnInit {
   });
   error = this.store.error;
 
+  readonly loading = signal(true);
   readonly editing = signal(false);
   readonly saving = signal(false);
   readonly assigning = signal(false);
@@ -57,9 +58,12 @@ export class TaskDetail implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.store.tasks().length === 0) {
-      this.store.loadTasks();
-    }
+    this.loading.set(true);
+    this.store.loadTaskById(this.id()).subscribe({
+      next: () => this.loading.set(false),
+      error: () => this.loading.set(false),
+    });
+
     if (this.store.users().length === 0) {
       this.store.loadUsers();
     }

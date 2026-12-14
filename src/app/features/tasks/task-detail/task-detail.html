@@ -19,7 +19,11 @@
     }
   </div>
 
-  @if (task(); as currentTask) {
+  @if (loading()) {
+    <div class="detail-card">
+      <p class="detail-body">Loading task...</p>
+    </div>
+  } @else if (task(); as currentTask) {
     <div class="detail-card">
       <div class="detail-header">
         <div>

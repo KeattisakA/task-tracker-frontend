@@ -57,12 +57,8 @@ export class ProjectDetail implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.store.projects().length === 0) {
-      this.store.loadProjects();
-    }
-    if (this.taskStore.tasks().length === 0) {
-      this.taskStore.loadTasks();
-    }
+    this.store.loadProjects();
+    this.taskStore.loadTasks();
     if (this.taskStore.users().length === 0) {
       this.taskStore.loadUsers();
     }

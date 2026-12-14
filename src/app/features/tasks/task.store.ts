@@ -93,6 +93,19 @@ export class TaskStore {
     return this._tasks().find((t) => t.id === id);
   }
 
+  loadTaskById(id: string): Observable<Task> {
+    return this.http.get<{ data: ApiTask }>(`/api/tasks/${id}`).pipe(
+      map((res) => this.mapTask(res.data)),
+      tap((fresh) => {
+        this._tasks.update((list) =>
+          list.some((t) => t.id === id)
+            ? list.map((t) => (t.id === id ? fresh : t))
+            : [fresh, ...list],
+        );
+      }),
+    );
+  }
+
   createTask(payload: CreateTaskPayload): Observable<Task> {
     return this.http.post<ApiTask>('/api/tasks', payload).pipe(
       map((raw) => this.mapTask(raw)),
