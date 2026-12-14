@@ -1,0 +1,27 @@
+<section class="page-section">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Tasks</h1>
+      <p class="page-subtitle">Manage and track your team's daily work</p>
+    </div>
+    <span class="task-count">{{ tasks().length }} tasks</span>
+  </div>
+
+  @if (storeError(); as err) {
+    <div class="form-alert">{{ err }}</div>
+  }
+
+  @if (loading()) {
+    <p class="loading-text">Loading tasks...</p>
+  } @else if (tasks().length === 0) {
+    <div class="empty-card">
+      <p class="empty-text">ยังไม่มีtask</p>
+    </div>
+  } @else {
+    <div class="task-grid">
+      @for (task of tasks(); track task.id) {
+        <app-task-card [task]="task" />
+      }
+    </div>
+  }
+</section>

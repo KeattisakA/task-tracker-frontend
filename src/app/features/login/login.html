@@ -1,0 +1,52 @@
+<section class="login-wrapper">
+  <div class="login-card">
+    <div class="login-header">
+      <h1 class="login-title">Sign in</h1>
+      <p class="login-subtitle">Enter your credentials to access your workspace</p>
+    </div>
+
+    @if (errorMessage(); as err) {
+      <div class="form-alert">{{ err }}</div>
+    }
+
+    <form class="login-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label" for="email">Email</label>
+        <input
+          id="email"
+          class="form-input"
+          type="email"
+          formControlName="email"
+          placeholder="you@example.com"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field-error">Please enter a valid email address.</span>
+        }
+        @if (fieldErrors()['email']; as errs) {
+          <span class="field-error">{{ errs[0] }}</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input
+          id="password"
+          class="form-input"
+          type="password"
+          formControlName="password"
+          placeholder="••••••••"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field-error">Password is required.</span>
+        }
+        @if (fieldErrors()['password']; as errs) {
+          <span class="field-error">{{ errs[0] }}</span>
+        }
+      </div>
+
+      <button class="btn-primary" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Signing in...' : 'Sign In' }}
+      </button>
+    </form>
+  </div>
+</section>

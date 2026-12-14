@@ -1,0 +1,84 @@
+<section class="page-section">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Projects</h1>
+      <p class="page-subtitle">Track workspace initiatives and task progress</p>
+    </div>
+    <div class="header-right">
+      <span class="project-count">{{ totalProjects() }} projects</span>
+      <button type="button" class="btn-new-project" (click)="toggleForm()">
+        {{ showForm() ? 'Cancel' : '+ New Project' }}
+      </button>
+    </div>
+  </div>
+
+  @if (showForm()) {
+    <form class="project-form-card" [formGroup]="form" (ngSubmit)="onCreateProject()">
+      <h2 class="form-title">Create New Project</h2>
+
+      @if (formError(); as err) {
+        <div class="form-alert">{{ err }}</div>
+      }
+
+      <div class="form-group">
+        <label class="form-label" for="name">Project Name</label>
+        <input
+          id="name"
+          class="form-input"
+          type="text"
+          formControlName="name"
+          placeholder="Project name"
+        />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <span class="field-error">Project name is required (max 255 characters).</span>
+        }
+        @if (fieldErrors()['name']; as errs) {
+          <span class="field-error">{{ errs[0] }}</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="description">Description</label>
+        <textarea
+          id="description"
+          class="form-input"
+          rows="2"
+          formControlName="description"
+          placeholder="Optional project description..."
+        ></textarea>
+        @if (fieldErrors()['description']; as errs) {
+          <span class="field-error">{{ errs[0] }}</span>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-submit" [disabled]="submitting()">
+          {{ submitting() ? 'Saving...' : 'Create Project' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (storeError(); as err) {
+    <div class="form-alert">{{ err }}</div>
+  }
+
+  @if (loading()) {
+    <p class="loading-text">Loading projects...</p>
+  } @else if (projectSummaries().length === 0) {
+    <div class="empty-card">
+      <p class="empty-text">ยังไม่มี project</p>
+    </div>
+  } @else {
+    <div class="project-grid">
+      @for (item of projectSummaries(); track item.project.id) {
+        <app-project-card
+          [project]="item.project"
+          [taskCount]="item.taskCount"
+          [doneCount]="item.doneCount"
+          (selectProject)="onSelectProject($event)"
+        />
+      }
+    </div>
+  }
+</section>

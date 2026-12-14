@@ -1,0 +1,30 @@
+export type TaskStatus = 'todo' | 'doing' | 'done';
+
+export interface Task {
+  id: string;
+  projectId?: number;
+  projectOwnerId?: number | null;
+  assigneeId?: number | null;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  assignee: string;
+  dueDate: string;
+  project: string;
+}
+
+export interface CreateTaskPayload {
+  project_id: number;
+  title: string;
+  description?: string;
+  status?: TaskStatus;
+  due_date?: string;
+  assignee_id?: number | null;
+}
+
+export interface UpdateTaskPayload {
+  project_id?: number;
+  title?: string;
+  description?: string | null;
+  status?: TaskStatus;
+}
