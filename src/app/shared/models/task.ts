@@ -13,6 +13,15 @@ export interface Task {
   project: string;
 }
 
+export interface TaskPage {
+  data: Task[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    total: number;
+  };
+}
+
 export interface CreateTaskPayload {
   project_id: number;
   title: string;

@@ -1,0 +1,103 @@
+<form class="task-form" [formGroup]="form" (ngSubmit)="submit()">
+  <h3 class="form-subtitle">{{ task() ? 'Edit Task' : 'Create New Task' }}</h3>
+
+  @if (formError(); as err) {
+    <div class="form-alert" role="alert">{{ err }}</div>
+  }
+
+  <div class="form-grid">
+    @if (showProjectPicker()) {
+      <div class="form-group">
+        <label class="form-label" for="tf-project">Project</label>
+        <select id="tf-project" class="form-input" formControlName="project_id">
+          <option value="">Select a project</option>
+          @for (project of projects(); track project.id) {
+            <option [value]="project.id">{{ project.name }}</option>
+          }
+        </select>
+        @if (form.controls.project_id.touched && form.controls.project_id.hasError('required')) {
+          <small class="field-error">Please select a project.</small>
+        }
+        @if (form.controls.project_id.errors?.['server']; as msg) {
+          <small class="field-error">{{ msg }}</small>
+        }
+      </div>
+    }
+
+    <div class="form-group">
+      <label class="form-label" for="tf-title">Title</label>
+      <input
+        id="tf-title"
+        class="form-input"
+        type="text"
+        formControlName="title"
+        placeholder="Task title"
+      />
+      @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+        <small class="field-error">กรุณากรอกชื่องาน</small>
+      }
+      @if (form.controls.title.touched && form.controls.title.hasError('maxlength')) {
+        <small class="field-error">ชื่องานต้องไม่เกิน 255 ตัวอักษร</small>
+      }
+      @if (form.controls.title.errors?.['server']; as msg) {
+        <small class="field-error">{{ msg }}</small>
+      }
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="tf-status">Status</label>
+      <select id="tf-status" class="form-input" formControlName="status">
+        <option value="todo">Todo</option>
+        <option value="doing">Doing</option>
+        <option value="done">Done</option>
+      </select>
+      @if (form.controls.status.errors?.['server']; as msg) {
+        <small class="field-error">{{ msg }}</small>
+      }
+    </div>
+
+    @if (!task()) {
+      <div class="form-group">
+        <label class="form-label" for="tf-due-date">Due Date</label>
+        <input id="tf-due-date" class="form-input" type="date" formControlName="due_date" />
+        @if (form.controls.due_date.errors?.['server']; as msg) {
+          <small class="field-error">{{ msg }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="tf-assignee">Assignee</label>
+        <select id="tf-assignee" class="form-input" formControlName="assignee_id">
+          <option value="">-- Unassigned --</option>
+          @for (user of users(); track user.id) {
+            <option [value]="user.id">{{ user.name }} ({{ user.email }})</option>
+          }
+        </select>
+        @if (form.controls.assignee_id.errors?.['server']; as msg) {
+          <small class="field-error">{{ msg }}</small>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="tf-desc">Description</label>
+    <textarea
+      id="tf-desc"
+      class="form-input"
+      rows="2"
+      formControlName="description"
+      placeholder="Optional task details..."
+    ></textarea>
+    @if (form.controls.description.errors?.['server']; as msg) {
+      <small class="field-error">{{ msg }}</small>
+    }
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn-secondary" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" class="btn-primary" [disabled]="saving()">
+      {{ saving() ? 'Saving...' : task() ? 'Save Changes' : 'Create Task' }}
+    </button>
+  </div>
+</form>

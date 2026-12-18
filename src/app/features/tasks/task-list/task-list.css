@@ -6,6 +6,7 @@
 
 .page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -56,6 +57,11 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.btn-new-task {
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .btn-new-task:hover,
@@ -149,4 +155,29 @@
 .empty-text {
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.page-button {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }

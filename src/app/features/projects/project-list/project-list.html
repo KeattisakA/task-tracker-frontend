@@ -29,11 +29,14 @@
           formControlName="name"
           placeholder="Project name"
         />
-        @if (form.controls.name.touched && form.controls.name.invalid) {
-          <span class="field-error">Project name is required (max 255 characters).</span>
+        @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+          <span class="field-error">Project name is required.</span>
         }
-        @if (fieldErrors()['name']; as errs) {
-          <span class="field-error">{{ errs[0] }}</span>
+        @if (form.controls.name.touched && form.controls.name.hasError('maxlength')) {
+          <span class="field-error">Project name must not exceed 255 characters.</span>
+        }
+        @if (form.controls.name.errors?.['server']; as msg) {
+          <span class="field-error">{{ msg }}</span>
         }
       </div>
 
@@ -46,8 +49,8 @@
           formControlName="description"
           placeholder="Optional project description..."
         ></textarea>
-        @if (fieldErrors()['description']; as errs) {
-          <span class="field-error">{{ errs[0] }}</span>
+        @if (form.controls.description.errors?.['server']; as msg) {
+          <span class="field-error">{{ msg }}</span>
         }
       </div>
 

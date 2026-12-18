@@ -12,6 +12,13 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## API configuration
+
+- `ng serve` uses `src/environments/environment.development.ts`. The dev server forwards `/api/**` to Laravel at `http://127.0.0.1:8000` through `proxy.conf.json`.
+- `ng build` uses `src/environments/environment.ts`. The default `/api` points to Laravel on the same origin. For a separate production API host, set `apiUrl` to its full API base URL without a trailing slash before building.
+
+Environment values are bundled into the frontend. Keep credentials and secrets on the server.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

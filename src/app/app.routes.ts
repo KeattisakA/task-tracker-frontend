@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { MainLayout } from './core/layout/main-layout/main-layout';
 import { Login } from './features/login/login';
 import { NotFound } from './features/not-found/not-found';
@@ -26,6 +26,7 @@ export const routes: Routes = [
       },
       {
         path: 'login',
+        canActivate: [guestGuard],
         component: Login,
       },
       {

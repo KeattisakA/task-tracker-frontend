@@ -19,7 +19,16 @@
     }
   </div>
 
-  @if (project(); as currentProject) {
+  @if (loading()) {
+    <div class="detail-card">
+      <p class="detail-body" role="status">Loading project...</p>
+    </div>
+  } @else if (loadError(); as error) {
+    <div class="detail-card" role="alert">
+      <h1 class="detail-title">Unable to load project</h1>
+      <p class="detail-error">{{ error }}</p>
+    </div>
+  } @else if (project(); as currentProject) {
     <div class="detail-card">
       <div class="detail-header">
         <div>
@@ -42,11 +51,11 @@
           <div class="form-group">
             <label class="meta-label" for="edit-name">Project Name</label>
             <input id="edit-name" class="form-input" type="text" formControlName="name" />
-            @if (editForm.controls.name.touched && editForm.controls.name.invalid) {
+            @if (editForm.controls.name.touched && editForm.controls.name.hasError('required')) {
               <span class="field-error">Project name is required.</span>
             }
-            @if (fieldErrors()['name']; as errs) {
-              <span class="field-error">{{ errs[0] }}</span>
+            @if (editForm.controls.name.errors?.['server']; as msg) {
+              <span class="field-error">{{ msg }}</span>
             }
           </div>
 
@@ -100,82 +109,14 @@
       </div>
 
       @if (canManageProject() && showTaskForm()) {
-        <form class="detail-card edit-form" [formGroup]="taskForm" (ngSubmit)="onCreateTask()">
-          <h3 class="form-subtitle">Create New Task</h3>
-
-          @if (taskFormError(); as err) {
-            <div class="form-alert">{{ err }}</div>
-          }
-
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="meta-label" for="task-title">Title</label>
-              <input
-                id="task-title"
-                class="form-input"
-                type="text"
-                formControlName="title"
-                placeholder="Task title"
-              />
-              @if (taskForm.controls.title.touched && taskForm.controls.title.invalid) {
-                <span class="field-error">Title is required (max 255 characters).</span>
-              }
-              @if (taskFieldErrors()['title']; as errs) {
-                <span class="field-error">{{ errs[0] }}</span>
-              }
-            </div>
-
-            <div class="form-group">
-              <label class="meta-label" for="task-status">Status</label>
-              <select id="task-status" class="form-input" formControlName="status">
-                <option value="todo">Todo</option>
-                <option value="doing">Doing</option>
-                <option value="done">Done</option>
-              </select>
-              @if (taskFieldErrors()['status']; as errs) {
-                <span class="field-error">{{ errs[0] }}</span>
-              }
-            </div>
-
-            <div class="form-group">
-              <label class="meta-label" for="task-due-date">Due Date</label>
-              <input id="task-due-date" class="form-input" type="date" formControlName="due_date" />
-              @if (taskFieldErrors()['due_date']; as errs) {
-                <span class="field-error">{{ errs[0] }}</span>
-              }
-            </div>
-
-            <div class="form-group">
-              <label class="meta-label" for="task-assignee">Assignee</label>
-              <select id="task-assignee" class="form-input" formControlName="assignee_id">
-                <option value="">-- Unassigned --</option>
-                @for (user of assignableUsers(); track user.id) {
-                  <option [value]="user.id">{{ user.name }} ({{ user.email }})</option>
-                }
-              </select>
-              @if (taskFieldErrors()['assignee_id']; as errs) {
-                <span class="field-error">{{ errs[0] }}</span>
-              }
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="meta-label" for="task-desc">Description</label>
-            <textarea
-              id="task-desc"
-              class="form-input"
-              rows="2"
-              formControlName="description"
-              placeholder="Optional task details..."
-            ></textarea>
-          </div>
-
-          <div class="edit-actions">
-            <button type="submit" class="btn-primary" [disabled]="creatingTask()">
-              {{ creatingTask() ? 'Saving...' : 'Create Task' }}
-            </button>
-          </div>
-        </form>
+        <div class="detail-card">
+          <app-task-form
+            [projectId]="+id()"
+            [users]="assignableUsers()"
+            (saved)="onTaskSaved($event)"
+            (cancelled)="showTaskForm.set(false)"
+          />
+        </div>
       }
 
       @if (projectTasks().length > 0) {

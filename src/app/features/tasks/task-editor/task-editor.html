@@ -1,0 +1,26 @@
+<section class="editor">
+  <a class="back-link" routerLink="/tasks">&larr; Back to Tasks</a>
+
+  <div class="editor-card">
+    @if (loading()) {
+      <p role="status">{{ id() ? 'Loading task...' : 'Loading projects...' }}</p>
+    } @else if (loadError(); as error) {
+      <p role="alert">{{ error }}</p>
+    } @else if (!user()) {
+      <p role="status">Waiting for your account details.</p>
+    } @else if (id() && !canEdit()) {
+      <p role="alert">You do not have permission to edit this task.</p>
+    } @else if (!id() && allowedProjects().length === 0) {
+      <p>You need a project you can manage before you can create a task.</p>
+      <a routerLink="/projects">Go to Projects</a>
+    } @else {
+      <app-task-form
+        [task]="task()"
+        [projects]="allowedProjects()"
+        [users]="assignableUsers()"
+        (saved)="backToTasks()"
+        (cancelled)="backToTasks()"
+      />
+    }
+  </div>
+</section>

@@ -1,13 +1,13 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   CreateProjectPayload,
   Project,
   UpdateProjectPayload,
 } from '../../shared/models/project';
-import { TaskStore } from '../tasks/task.store';
 
 interface ApiProject {
   id: number | string;
@@ -17,11 +17,16 @@ interface ApiProject {
   owner?: { id: number; name: string } | null;
 }
 
+interface ProjectPage {
+  data: ApiProject[];
+  meta?: { current_page: number; last_page: number };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProjectStore {
   private readonly http = inject(HttpClient);
-  private readonly taskStore = inject(TaskStore);
   private readonly auth = inject(AuthService);
+  private readonly projectsUrl = `${environment.apiUrl}/projects`;
 
   private readonly _projects = signal<Project[]>([]);
   private readonly _loading = signal(false);
@@ -51,8 +56,7 @@ export class ProjectStore {
     this._loading.set(true);
     this._error.set(null);
 
-    this.http
-      .get<{ data: ApiProject[] }>('/api/projects')
+    this.fetchProjectPage()
       .pipe(map((res) => res.data.map((raw) => this.mapProject(raw))))
       .subscribe({
         next: (projects) => {
@@ -66,12 +70,28 @@ export class ProjectStore {
       });
   }
 
-  getById(id: string) {
-    return this._projects().find((p) => p.id === id);
+  listProjectOptions(): Observable<Project[]> {
+    return this.fetchProjectPage().pipe(
+      expand(({ meta }) =>
+        meta && meta.current_page < meta.last_page
+          ? this.fetchProjectPage(meta.current_page + 1)
+          : EMPTY,
+      ),
+      reduce(
+        (projects, { data }) => projects.concat(data.map((raw) => this.mapProject(raw))),
+        [] as Project[],
+      ),
+    );
+  }
+
+  loadProjectById(id: string): Observable<Project> {
+    return this.http
+      .get<{ data: ApiProject }>(`${this.projectsUrl}/${id}`)
+      .pipe(map(({ data }) => this.mapProject(data)));
   }
 
   createProject(payload: CreateProjectPayload): Observable<Project> {
-    return this.http.post<ApiProject>('/api/projects', payload).pipe(
+    return this.http.post<ApiProject>(this.projectsUrl, payload).pipe(
       map((raw) => this.mapProject(raw)),
       tap((created) => {
         this._projects.update((list) => [created, ...list]);
@@ -80,7 +100,7 @@ export class ProjectStore {
   }
 
   updateProject(id: string, payload: UpdateProjectPayload): Observable<Project> {
-    return this.http.put<ApiProject>(`/api/projects/${id}`, payload).pipe(
+    return this.http.put<ApiProject>(`${this.projectsUrl}/${id}`, payload).pipe(
       map((raw) => this.mapProject(raw)),
       tap((updated) => {
         this._projects.update((list) =>
@@ -91,15 +111,17 @@ export class ProjectStore {
   }
 
   deleteProject(id: string): Observable<unknown> {
-    return this.http.delete(`/api/projects/${id}`).pipe(
+    return this.http.delete(`${this.projectsUrl}/${id}`).pipe(
       tap(() => {
         this._projects.update((list) => list.filter((p) => p.id !== id));
       }),
     );
   }
 
-  getTasksByProjectName(projectName: string) {
-    return this.taskStore.tasks().filter((t) => t.project === projectName);
+  private fetchProjectPage(page?: number): Observable<ProjectPage> {
+    return this.http.get<ProjectPage>(this.projectsUrl, {
+      params: page === undefined ? {} : { page },
+    });
   }
 
   private mapProject(raw: ApiProject): Project {

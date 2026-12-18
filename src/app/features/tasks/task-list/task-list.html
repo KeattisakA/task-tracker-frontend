@@ -4,24 +4,64 @@
       <h1 class="page-title">Tasks</h1>
       <p class="page-subtitle">Manage and track your team's daily work</p>
     </div>
-    <span class="task-count">{{ tasks().length }} tasks</span>
+    <div class="header-right">
+      @if (result()?.meta; as meta) {
+        <span class="task-count">{{ meta.total }} tasks</span>
+      }
+      <a class="btn-new-task" routerLink="/tasks/new">New Task</a>
+    </div>
   </div>
 
-  @if (storeError(); as err) {
-    <div class="form-alert">{{ err }}</div>
-  }
+  <div class="form-grid">
+    <label class="form-group">
+      <span class="form-label">Search by title</span>
+      <input class="form-input" type="search" [formControl]="search" />
+    </label>
+    <label class="form-group">
+      <span class="form-label">Status</span>
+      <select class="form-input" [formControl]="status">
+        <option value="">All statuses</option>
+        <option value="todo">Todo</option>
+        <option value="doing">Doing</option>
+        <option value="done">Done</option>
+      </select>
+    </label>
+  </div>
 
   @if (loading()) {
-    <p class="loading-text">Loading tasks...</p>
-  } @else if (tasks().length === 0) {
-    <div class="empty-card">
-      <p class="empty-text">ยังไม่มีtask</p>
+    <p class="loading-text" role="status">Loading tasks...</p>
+  } @else if (error(); as message) {
+    <div class="form-alert">
+      <p role="alert">{{ message }}</p>
+      <button class="page-button" type="button" (click)="retry()">Retry</button>
     </div>
-  } @else {
-    <div class="task-grid">
-      @for (task of tasks(); track task.id) {
-        <app-task-card [task]="task" />
-      }
-    </div>
+  } @else if (result(); as page) {
+    @if (page.data.length) {
+      <div class="task-grid">
+        @for (task of page.data; track task.id) {
+          <app-task-card [task]="task" />
+        }
+      </div>
+    } @else {
+      <div class="empty-card">
+        <p class="empty-text">No matching tasks.</p>
+      </div>
+    }
+
+    @if (page.meta.last_page > 1) {
+      <nav class="pagination" aria-label="Task pages">
+        <button class="page-button" type="button"
+          [disabled]="page.meta.current_page <= 1"
+          (click)="goToPage(page.meta.current_page - 1)">
+          Previous
+        </button>
+        <span>Page {{ page.meta.current_page }} of {{ page.meta.last_page }}</span>
+        <button class="page-button" type="button"
+          [disabled]="page.meta.current_page >= page.meta.last_page"
+          (click)="goToPage(page.meta.current_page + 1)">
+          Next
+        </button>
+      </nav>
+    }
   }
 </section>

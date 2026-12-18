@@ -1,15 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import {
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { EMPTY, catchError, finalize, map, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { TaskStatus } from '../../../shared/models/task';
+import { Project } from '../../../shared/models/project';
+import { Task } from '../../../shared/models/task';
 import { TaskCard } from '../../tasks/task-card/task-card';
+import { TaskForm } from '../../tasks/task-form/task-form';
 import { TaskStore } from '../../tasks/task.store';
 import { ProjectStore } from '../project.store';
 
 @Component({
-  imports: [RouterLink, TaskCard, ReactiveFormsModule],
+  imports: [RouterLink, TaskCard, TaskForm, ReactiveFormsModule],
   selector: 'app-project-detail',
   styleUrl: './project-detail.css',
   templateUrl: './project-detail.html',
@@ -18,56 +26,74 @@ export class ProjectDetail implements OnInit {
   private readonly store = inject(ProjectStore);
   private readonly taskStore = inject(TaskStore);
   private readonly auth = inject(AuthService);
-  private readonly fb = inject(FormBuilder);
+  private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
 
   id = input.required<string>();
-  project = computed(() => this.store.getById(this.id()));
-  canManageProject = computed(() => {
-    const user = this.auth.user();
-    const current = this.project();
-    return !!user && !!current && (user.role === 'admin' || user.id === current.ownerId);
-  });
+  readonly project = signal<Project | null>(null);
+  readonly projectTasks = signal<Task[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal<string | null>(null);
   assignableUsers = computed(() =>
     this.taskStore.users().filter((u) => u.role !== 'admin'),
   );
+  canManageProject = computed(() => {
+    const user = this.auth.user();
+    const current = this.project();
+    return (
+      !!user && !!current && (user.role === 'admin' || user.id === current.ownerId)
+    );
+  });
 
   readonly editing = signal(false);
   readonly saving = signal(false);
   readonly deleting = signal(false);
   readonly actionError = signal<string | null>(null);
-  readonly fieldErrors = signal<Record<string, string[]>>({});
-
   readonly showTaskForm = signal(false);
-  readonly creatingTask = signal(false);
-  readonly taskFormError = signal<string | null>(null);
-  readonly taskFieldErrors = signal<Record<string, string[]>>({});
 
-  readonly editForm = this.fb.nonNullable.group({
+  readonly editForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
     description: [''],
   });
 
-  readonly taskForm = this.fb.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(255)]],
-    status: ['todo' as TaskStatus],
-    due_date: [''],
-    assignee_id: [''],
-    description: [''],
-  });
+  constructor() {
+    toObservable(this.id)
+      .pipe(
+        switchMap((id) => {
+          this.loading.set(true);
+          this.loadError.set(null);
+          this.project.set(null);
+          this.projectTasks.set([]);
+          this.editing.set(false);
+          this.showTaskForm.set(false);
+          this.actionError.set(null);
+
+          return this.store.loadProjectById(id).pipe(
+            switchMap((project) =>
+              this.taskStore.listProjectTasks(id).pipe(map((tasks) => ({ project, tasks }))),
+            ),
+            catchError((err: HttpErrorResponse) => {
+              this.loadError.set(err.error?.message ?? 'Failed to load this project.');
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ project, tasks }) => {
+        this.project.set(project);
+        this.projectTasks.set(tasks);
+      });
+  }
 
   ngOnInit(): void {
-    this.store.loadProjects();
+    // Keep the shared header's completed-task count populated on a direct visit.
     this.taskStore.loadTasks();
     if (this.taskStore.users().length === 0) {
       this.taskStore.loadUsers();
     }
   }
-
-  projectTasks = computed(() => {
-    const current = this.project();
-    return current ? this.store.getTasksByProjectName(current.name) : [];
-  });
 
   doneCount = computed(
     () => this.projectTasks().filter((t) => t.status === 'done').length,
@@ -79,7 +105,6 @@ export class ProjectDetail implements OnInit {
       return;
     }
     this.actionError.set(null);
-    this.fieldErrors.set({});
 
     if (!this.editing()) {
       this.editForm.reset({
@@ -98,7 +123,6 @@ export class ProjectDetail implements OnInit {
 
     this.saving.set(true);
     this.actionError.set(null);
-    this.fieldErrors.set({});
 
     const raw = this.editForm.getRawValue();
     this.store
@@ -106,15 +130,20 @@ export class ProjectDetail implements OnInit {
         name: raw.name,
         description: raw.description || undefined,
       })
+      .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.editing.set(false);
+        next: (updated) => {
+          if (updated.id === this.id()) {
+            this.project.set(updated);
+            this.editing.set(false);
+          }
         },
         error: (err: HttpErrorResponse) => {
-          this.saving.set(false);
           if (err.status === 422 && err.error?.errors) {
-            this.fieldErrors.set(err.error.errors);
+            const errors = err.error.errors as Record<string, string[]>;
+            for (const [field, messages] of Object.entries(errors)) {
+              this.editForm.get(field)?.setErrors({ server: messages[0] });
+            }
           } else {
             this.actionError.set(
               err.error?.message ?? 'You are not allowed to edit this project.',
@@ -126,53 +155,13 @@ export class ProjectDetail implements OnInit {
 
   toggleTaskForm(): void {
     this.showTaskForm.update((open) => !open);
-    this.taskFormError.set(null);
-    this.taskFieldErrors.set({});
   }
 
-  onCreateTask(): void {
-    if (this.taskForm.invalid) {
-      this.taskForm.markAllAsTouched();
-      return;
+  onTaskSaved(task: Task): void {
+    if (String(task.projectId) === this.id()) {
+      this.projectTasks.update((tasks) => [task, ...tasks]);
+      this.showTaskForm.set(false);
     }
-
-    this.creatingTask.set(true);
-    this.taskFormError.set(null);
-    this.taskFieldErrors.set({});
-
-    const raw = this.taskForm.getRawValue();
-    this.taskStore
-      .createTask({
-        project_id: Number(this.id()),
-        assignee_id: raw.assignee_id ? Number(raw.assignee_id) : null,
-        title: raw.title,
-        description: raw.description || undefined,
-        status: raw.status,
-        due_date: raw.due_date || undefined,
-      })
-      .subscribe({
-        next: () => {
-          this.creatingTask.set(false);
-          this.taskForm.reset({
-            title: '',
-            status: 'todo',
-            due_date: '',
-            assignee_id: '',
-            description: '',
-          });
-          this.showTaskForm.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.creatingTask.set(false);
-          if (err.status === 422 && err.error?.errors) {
-            this.taskFieldErrors.set(err.error.errors);
-          } else {
-            this.taskFormError.set(
-              err.error?.message ?? 'You are not allowed to create tasks in this project.',
-            );
-          }
-        },
-      });
   }
 
   onDelete(): void {
@@ -183,17 +172,18 @@ export class ProjectDetail implements OnInit {
     this.deleting.set(true);
     this.actionError.set(null);
 
-    this.store.deleteProject(this.id()).subscribe({
-      next: () => {
-        this.deleting.set(false);
-        this.router.navigate(['/projects']);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.deleting.set(false);
-        this.actionError.set(
-          err.error?.message ?? 'You are not allowed to delete this project.',
-        );
-      },
-    });
+    this.store
+      .deleteProject(this.id())
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.router.navigate(['/projects']);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.actionError.set(
+            err.error?.message ?? 'You are not allowed to delete this project.',
+          );
+        },
+      });
   }
 }

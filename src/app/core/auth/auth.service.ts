@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, of, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export interface LoginResponse {
   access_token: string;
@@ -44,7 +45,7 @@ export class AuthService {
       return;
     }
 
-    this.http.get<{ data: AuthUser }>('/api/me').subscribe({
+    this.http.get<{ data: AuthUser }>(`${environment.apiUrl}/me`).subscribe({
       next: (res) => {
         localStorage.setItem(this.userKey, JSON.stringify(res.data));
         this._user.set(res.data);
@@ -57,7 +58,7 @@ export class AuthService {
 
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http
-      .post<LoginResponse>('/api/login', { email, password })
+      .post<LoginResponse>(`${environment.apiUrl}/login`, { email, password })
       .pipe(
         tap((res) => {
           localStorage.setItem(this.tokenKey, res.access_token);
@@ -68,7 +69,7 @@ export class AuthService {
   }
 
   logout(): Observable<unknown> {
-    return this.http.post('/api/logout', {}).pipe(
+    return this.http.post(`${environment.apiUrl}/logout`, {}).pipe(
       catchError(() => of(null)),
       finalize(() => this.clearToken()),
     );

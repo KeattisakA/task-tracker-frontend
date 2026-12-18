@@ -1,7 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { Project } from '../../../shared/models/project';
 import { TaskStore } from '../../tasks/task.store';
 import { ProjectCard } from '../project-card/project-card';
@@ -17,7 +22,7 @@ export class ProjectList implements OnInit {
   private readonly store = inject(ProjectStore);
   private readonly taskStore = inject(TaskStore);
   private readonly router = inject(Router);
-  private readonly fb = inject(FormBuilder);
+  private readonly fb = inject(NonNullableFormBuilder);
 
   readonly projects = this.store.projects;
   readonly totalProjects = this.store.totalProjects;
@@ -26,10 +31,9 @@ export class ProjectList implements OnInit {
 
   readonly showForm = signal(false);
   readonly submitting = signal(false);
-  readonly fieldErrors = signal<Record<string, string[]>>({});
   readonly formError = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
+  readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
     description: [''],
   });
@@ -54,7 +58,6 @@ export class ProjectList implements OnInit {
 
   toggleForm(): void {
     this.showForm.update((open) => !open);
-    this.fieldErrors.set({});
     this.formError.set(null);
   }
 
@@ -65,7 +68,6 @@ export class ProjectList implements OnInit {
     }
 
     this.submitting.set(true);
-    this.fieldErrors.set({});
     this.formError.set(null);
 
     const raw = this.form.getRawValue();
@@ -74,9 +76,9 @@ export class ProjectList implements OnInit {
         name: raw.name,
         description: raw.description || undefined,
       })
+      .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => {
-          this.submitting.set(false);
           this.form.reset({
             name: '',
             description: '',
@@ -84,9 +86,11 @@ export class ProjectList implements OnInit {
           this.showForm.set(false);
         },
         error: (err: HttpErrorResponse) => {
-          this.submitting.set(false);
           if (err.status === 422 && err.error?.errors) {
-            this.fieldErrors.set(err.error.errors);
+            const errors = err.error.errors as Record<string, string[]>;
+            for (const [field, messages] of Object.entries(errors)) {
+              this.form.get(field)?.setErrors({ server: messages[0] });
+            }
           } else {
             this.formError.set(
               err.error?.message ?? 'Failed to create project.',

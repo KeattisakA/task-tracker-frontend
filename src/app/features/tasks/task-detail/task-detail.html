@@ -2,11 +2,9 @@
   <div class="top-bar">
     <a class="back-link" routerLink="/tasks">&larr; Back to Tasks</a>
 
-    @if (canManageTask()) {
+    @if (!loading() && !loadError() && canManageTask()) {
       <div class="action-buttons">
-        <button type="button" class="btn-secondary" (click)="toggleEdit()">
-          {{ editing() ? 'Cancel Edit' : 'Edit Task' }}
-        </button>
+        <a class="btn-secondary edit-link" [routerLink]="['/tasks', id(), 'edit']">Edit Task</a>
         <button
           type="button"
           class="btn-danger"
@@ -21,7 +19,24 @@
 
   @if (loading()) {
     <div class="detail-card">
-      <p class="detail-body">Loading task...</p>
+      <p class="detail-body" role="status">Loading task...</p>
+    </div>
+  } @else if (loadError(); as failure) {
+    <div class="detail-card" role="alert">
+      @switch (failure.status) {
+        @case (403) {
+          <h1 class="detail-title">Access denied</h1>
+          <p class="detail-body">You do not have permission to view this task.</p>
+        }
+        @case (404) {
+          <h1 class="detail-title">Task Not Found</h1>
+          <p class="detail-body">No task found with ID "{{ id() }}".</p>
+        }
+        @default {
+          <h1 class="detail-title">Unable to load task</h1>
+          <p class="detail-body">Please try opening the task again.</p>
+        }
+      }
     </div>
   } @else if (task(); as currentTask) {
     <div class="detail-card">
@@ -41,47 +56,7 @@
 
       <hr class="divider" />
 
-      @if (editing()) {
-        <form class="edit-form" [formGroup]="editForm" (ngSubmit)="onSaveEdit()">
-          <div class="form-group">
-            <label class="meta-label" for="edit-title">Title</label>
-            <input id="edit-title" class="form-input" type="text" formControlName="title" />
-            @if (editForm.controls.title.touched && editForm.controls.title.invalid) {
-              <span class="field-error">Title is required.</span>
-            }
-            @if (fieldErrors()['title']; as errs) {
-              <span class="field-error">{{ errs[0] }}</span>
-            }
-          </div>
-
-          <div class="form-group">
-            <label class="meta-label" for="edit-status">Status</label>
-            <select id="edit-status" class="form-input" formControlName="status">
-              <option value="todo">Todo</option>
-              <option value="doing">Doing</option>
-              <option value="done">Done</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="meta-label" for="edit-desc">Description</label>
-            <textarea
-              id="edit-desc"
-              class="form-input"
-              rows="3"
-              formControlName="description"
-            ></textarea>
-          </div>
-
-          <div class="edit-actions">
-            <button type="submit" class="btn-primary" [disabled]="saving()">
-              {{ saving() ? 'Saving...' : 'Save Changes' }}
-            </button>
-          </div>
-        </form>
-      } @else {
-        <p class="detail-body">{{ currentTask.description }}</p>
-      }
+      <p class="detail-body">{{ currentTask.description }}</p>
 
       <div class="detail-meta-grid">
         <div class="meta-item">
@@ -112,11 +87,11 @@
               {{ assigning() ? 'Assigning...' : 'Assign' }}
             </button>
           </form>
-          @if (assignForm.controls.assignee_id.touched && assignForm.controls.assignee_id.invalid) {
+          @if (assignForm.controls.assignee_id.touched && assignForm.controls.assignee_id.hasError('required')) {
             <span class="field-error">Please select an assignee.</span>
           }
-          @if (fieldErrors()['assignee_id']; as errs) {
-            <span class="field-error">{{ errs[0] }}</span>
+          @if (assignForm.controls.assignee_id.errors?.['server']; as msg) {
+            <span class="field-error">{{ msg }}</span>
           }
           @if (assignSuccess(); as successMsg) {
             <p class="detail-success">{{ successMsg }}</p>

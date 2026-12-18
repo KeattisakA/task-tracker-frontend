@@ -1,10 +1,12 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
+import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AuthService, AuthUser } from '../../core/auth/auth.service';
 import {
   CreateTaskPayload,
   Task,
+  TaskPage,
   TaskStatus,
   UpdateTaskPayload,
 } from '../../shared/models/task';
@@ -30,19 +32,20 @@ interface ApiTask {
 export class TaskStore {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly tasksUrl = `${environment.apiUrl}/tasks`;
 
-  private readonly _tasks = signal<Task[]>([]);
+  private readonly _tasks = signal<Record<string, Task>>({});
   private readonly _users = signal<AuthUser[]>([]);
   private readonly _loading = signal(false);
   private readonly _error = signal<string | null>(null);
 
-  readonly tasks = this._tasks.asReadonly();
+  readonly tasks = computed(() => Object.values(this._tasks()));
   readonly users = this._users.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly error = this._error.asReadonly();
 
   readonly doneCount = computed(
-    () => this._tasks().filter((t) => t.status === 'done').length,
+    () => this.tasks().filter((t) => t.status === 'done').length,
   );
 
   constructor() {
@@ -54,7 +57,7 @@ export class TaskStore {
   }
 
   clear(): void {
-    this._tasks.set([]);
+    this._tasks.set({});
     this._users.set([]);
     this._error.set(null);
     this._loading.set(false);
@@ -64,24 +67,75 @@ export class TaskStore {
     this._loading.set(true);
     this._error.set(null);
 
-    this.http
-      .get<{ data: ApiTask[] }>('/api/tasks')
-      .pipe(map((res) => res.data.map((raw) => this.mapTask(raw))))
-      .subscribe({
-        next: (tasks) => {
-          this._tasks.set(tasks);
-          this._loading.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this._error.set(err.error?.message ?? 'Failed to load tasks');
-          this._loading.set(false);
-        },
-      });
+    this.listTasks().subscribe({
+      next: () => this._loading.set(false),
+      error: (err: HttpErrorResponse) => {
+        this._error.set(err.error?.message ?? 'Failed to load tasks');
+        this._loading.set(false);
+      },
+    });
+  }
+
+  listTasks(
+    page = 1,
+    search = '',
+    status: TaskStatus | '' = '',
+    projectId?: string,
+  ): Observable<TaskPage> {
+    let params = new HttpParams();
+    if (page !== 1) {
+      params = params.set('page', page);
+    }
+    if (search) {
+      params = params.set('search', search);
+    }
+    if (status) {
+      params = params.set('status', status);
+    }
+    if (projectId) {
+      params = params.set('project_id', projectId);
+    }
+
+    const traceList = isDevMode() && !projectId;
+    if (traceList) {
+      const query = params.toString();
+      const url = query ? `${this.tasksUrl}?${query}` : this.tasksUrl;
+      console.log(`[Tasks][HTTP] GET prepared · GET ${url}`);
+    }
+
+    return this.http.get<{ data: ApiTask[]; meta: TaskPage['meta'] }>(this.tasksUrl, { params }).pipe(
+      map(({ data, meta }) => ({ data: data.map((raw) => this.mapTask(raw)), meta })),
+      tap(({ data, meta }) => {
+        if (traceList) {
+          const tasks = data.map(
+            ({ id, title, status }) => `  #${id} · title=${JSON.stringify(title)} · status=${status}`,
+          );
+          console.log([
+            `[Tasks][HTTP] Response mapped · page=${meta?.current_page ?? '?'}/${meta?.last_page ?? '?'} · rows=${data.length} · total=${meta?.total ?? '?'}`,
+            ...tasks,
+          ].join('\n'));
+        }
+        if (page === 1 && !search && !status && !projectId) {
+          this._tasks.set(Object.fromEntries(data.map((task) => [task.id, task])));
+        }
+      }),
+    );
+  }
+
+  listProjectTasks(projectId: string): Observable<Task[]> {
+    return this.listTasks(1, '', '', projectId).pipe(
+      expand(({ meta }) =>
+        meta.current_page < meta.last_page
+          ? this.listTasks(meta.current_page + 1, '', '', projectId)
+          : EMPTY,
+      ),
+      reduce((tasks, { data }) => tasks.concat(data), [] as Task[]),
+    );
   }
 
   loadUsers(): void {
     this.http
-      .get<{ data: AuthUser[] }>('/api/users')
+      .get<{ data: AuthUser[] }>(`${environment.apiUrl}/users`)
       .pipe(map((res) => res.data))
       .subscribe({
         next: (users) => this._users.set(users),
@@ -90,61 +144,53 @@ export class TaskStore {
   }
 
   getById(id: string) {
-    return this._tasks().find((t) => t.id === id);
+    return this._tasks()[id];
   }
 
   loadTaskById(id: string): Observable<Task> {
-    return this.http.get<{ data: ApiTask }>(`/api/tasks/${id}`).pipe(
+    return this.http.get<{ data: ApiTask }>(`${this.tasksUrl}/${id}`).pipe(
       map((res) => this.mapTask(res.data)),
       tap((fresh) => {
-        this._tasks.update((list) =>
-          list.some((t) => t.id === id)
-            ? list.map((t) => (t.id === id ? fresh : t))
-            : [fresh, ...list],
-        );
+        this._tasks.update((map) => ({ ...map, [id]: fresh }));
       }),
     );
   }
 
   createTask(payload: CreateTaskPayload): Observable<Task> {
-    return this.http.post<ApiTask>('/api/tasks', payload).pipe(
+    return this.http.post<ApiTask>(this.tasksUrl, payload).pipe(
       map((raw) => this.mapTask(raw)),
       tap((created) => {
-        this._tasks.update((list) => [created, ...list]);
+        this._tasks.update((map) => ({ [created.id]: created, ...map }));
       }),
     );
   }
 
   updateTask(id: string, payload: UpdateTaskPayload): Observable<Task> {
-    return this.http.put<ApiTask>(`/api/tasks/${id}`, payload).pipe(
+    return this.http.put<ApiTask>(`${this.tasksUrl}/${id}`, payload).pipe(
       map((raw) => this.mapTask(raw)),
       tap((updated) => {
-        this._tasks.update((list) =>
-          list.map((t) => (t.id === id ? updated : t)),
-        );
+        this._tasks.update((map) => ({ ...map, [id]: updated }));
       }),
     );
   }
 
   assignTask(id: string, assigneeId: number): Observable<Task> {
     return this.http
-      .post<{ data: ApiTask }>(`/api/tasks/${id}/assign`, {
+      .post<{ data: ApiTask }>(`${this.tasksUrl}/${id}/assign`, {
         assignee_id: assigneeId,
       })
       .pipe(
         map((res) => this.mapTask(res.data)),
         tap((updated) => {
-          this._tasks.update((list) =>
-            list.map((t) => (t.id === id ? updated : t)),
-          );
+          this._tasks.update((map) => ({ ...map, [id]: updated }));
         }),
       );
   }
 
   deleteTask(id: string): Observable<unknown> {
-    return this.http.delete(`/api/tasks/${id}`).pipe(
+    return this.http.delete(`${this.tasksUrl}/${id}`).pipe(
       tap(() => {
-        this._tasks.update((list) => list.filter((t) => t.id !== id));
+        this._tasks.update(({ [id]: _, ...rest }) => rest);
       }),
     );
   }
@@ -153,13 +199,17 @@ export class TaskStore {
     this._error.set(null);
 
     this.http
-      .patch<{ data: ApiTask }>(`/api/tasks/${id}/status`, { status })
+      .patch<{ data: ApiTask }>(`${this.tasksUrl}/${id}/status`, { status })
       .pipe(map((res) => this.mapTask(res.data)))
       .subscribe({
         next: (updated) => {
-          this._tasks.update((list) =>
-            list.map((t) => (t.id === id ? { ...t, status: updated.status } : t)),
-          );
+          this._tasks.update((map) => {
+            const current = map[id];
+            if (!current) {
+              return { ...map, [id]: updated };
+            }
+            return { ...map, [id]: { ...current, status: updated.status } };
+          });
         },
         error: (err: HttpErrorResponse) => {
           this._error.set(

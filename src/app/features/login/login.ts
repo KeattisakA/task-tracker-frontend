@@ -1,7 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
@@ -11,15 +16,14 @@ import { AuthService } from '../../core/auth/auth.service';
   templateUrl: './login.html',
 })
 export class Login {
-  private readonly fb = inject(FormBuilder);
+  private readonly fb = inject(NonNullableFormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly fieldErrors = signal<Record<string, string[]>>({});
 
-  readonly form = this.fb.nonNullable.group({
+  readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
@@ -32,24 +36,28 @@ export class Login {
 
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.fieldErrors.set({});
 
     const { email, password } = this.form.getRawValue();
-    this.auth.login(email, password).subscribe({
-      next: () => {
-        this.loading.set(false);
-        this.router.navigate(['/tasks']);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.loading.set(false);
-        if (err.status === 422 && err.error?.errors) {
-          this.fieldErrors.set(err.error.errors);
-        } else {
-          this.errorMessage.set(
-            err.error?.message ?? 'Login failed. Please check your credentials.',
-          );
-        }
-      },
-    });
+    this.auth
+      .login(email, password)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: () => {
+          this.router.navigate(['/tasks']);
+        },
+        error: (err: HttpErrorResponse) => {
+          if (err.status === 422 && err.error?.errors) {
+            const errors = err.error.errors as Record<string, string[]>;
+            for (const [field, messages] of Object.entries(errors)) {
+              this.form.get(field)?.setErrors({ server: messages[0] });
+            }
+          } else {
+            this.errorMessage.set(
+              err.error?.message ??
+                'Login failed. Please check your credentials.',
+            );
+          }
+        },
+      });
   }
 }

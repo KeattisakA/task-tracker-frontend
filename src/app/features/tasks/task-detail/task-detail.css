@@ -284,3 +284,6 @@
   font-weight: 600;
   color: #15803d;
 }
+.edit-link {
+  text-decoration: none;
+}

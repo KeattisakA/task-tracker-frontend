@@ -1,7 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import {
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { EMPTY, catchError, finalize, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TaskStatus } from '../../../shared/models/task';
 import { TaskStore } from '../task.store';
@@ -15,7 +21,7 @@ import { TaskStore } from '../task.store';
 export class TaskDetail implements OnInit {
   private readonly store = inject(TaskStore);
   private readonly auth = inject(AuthService);
-  private readonly fb = inject(FormBuilder);
+  private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
 
   id = input.required<string>();
@@ -38,32 +44,38 @@ export class TaskDetail implements OnInit {
   error = this.store.error;
 
   readonly loading = signal(true);
-  readonly editing = signal(false);
-  readonly saving = signal(false);
+  readonly loadError = signal<HttpErrorResponse | null>(null);
   readonly assigning = signal(false);
   readonly deleting = signal(false);
   readonly actionError = signal<string | null>(null);
   readonly assignSuccess = signal<string | null>(null);
   readonly assignError = signal<string | null>(null);
-  readonly fieldErrors = signal<Record<string, string[]>>({});
 
-  readonly editForm = this.fb.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(255)]],
-    description: [''],
-    status: ['todo' as TaskStatus],
-  });
-
-  readonly assignForm = this.fb.nonNullable.group({
+  readonly assignForm = this.fb.group({
     assignee_id: ['', [Validators.required]],
   });
 
-  ngOnInit(): void {
-    this.loading.set(true);
-    this.store.loadTaskById(this.id()).subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false),
-    });
+  constructor() {
+    toObservable(this.id)
+      .pipe(
+        switchMap((id) => {
+          this.loading.set(true);
+          this.loadError.set(null);
 
+          return this.store.loadTaskById(id).pipe(
+            catchError((error: HttpErrorResponse) => {
+              this.loadError.set(error);
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
+
+  ngOnInit(): void {
     if (this.store.users().length === 0) {
       this.store.loadUsers();
     }
@@ -71,59 +83,6 @@ export class TaskDetail implements OnInit {
 
   changeStatus(status: TaskStatus): void {
     this.store.updateStatus(this.id(), status);
-  }
-
-  toggleEdit(): void {
-    const current = this.task();
-    if (!current) {
-      return;
-    }
-    this.actionError.set(null);
-    this.fieldErrors.set({});
-
-    if (!this.editing()) {
-      this.editForm.reset({
-        title: current.title,
-        description: current.description,
-        status: current.status,
-      });
-    }
-    this.editing.update((open) => !open);
-  }
-
-  onSaveEdit(): void {
-    if (this.editForm.invalid) {
-      this.editForm.markAllAsTouched();
-      return;
-    }
-
-    this.saving.set(true);
-    this.actionError.set(null);
-    this.fieldErrors.set({});
-
-    const raw = this.editForm.getRawValue();
-    this.store
-      .updateTask(this.id(), {
-        title: raw.title,
-        description: raw.description || null,
-        status: raw.status,
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.editing.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.saving.set(false);
-          if (err.status === 422 && err.error?.errors) {
-            this.fieldErrors.set(err.error.errors);
-          } else {
-            this.actionError.set(
-              err.error?.message ?? 'You are not allowed to edit this task.',
-            );
-          }
-        },
-      });
   }
 
   onAssign(): void {
@@ -136,26 +95,30 @@ export class TaskDetail implements OnInit {
     this.actionError.set(null);
     this.assignSuccess.set(null);
     this.assignError.set(null);
-    this.fieldErrors.set({});
 
     const assigneeId = Number(this.assignForm.getRawValue().assignee_id);
-    this.store.assignTask(this.id(), assigneeId).subscribe({
-      next: (updated) => {
-        this.assigning.set(false);
-        this.assignForm.reset({ assignee_id: '' });
-        this.assignSuccess.set(`Assign งานให้ ${updated.assignee} สำเร็จแล้ว`);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.assigning.set(false);
-        if (err.status === 422 && err.error?.errors) {
-          this.fieldErrors.set(err.error.errors);
-        } else {
-          this.assignError.set(
-            err.error?.message ?? 'Assign งานไม่สำเร็จ (ไม่มีสิทธิ์หรือเกิดข้อผิดพลาด)',
-          );
-        }
-      },
-    });
+    this.store
+      .assignTask(this.id(), assigneeId)
+      .pipe(finalize(() => this.assigning.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.assignForm.reset({ assignee_id: '' });
+          this.assignSuccess.set(`Assign งานให้ ${updated.assignee} สำเร็จแล้ว`);
+        },
+        error: (err: HttpErrorResponse) => {
+          if (err.status === 422 && err.error?.errors) {
+            const errors = err.error.errors as Record<string, string[]>;
+            for (const [field, messages] of Object.entries(errors)) {
+              this.assignForm.get(field)?.setErrors({ server: messages[0] });
+            }
+          } else {
+            this.assignError.set(
+              err.error?.message ??
+                'Assign งานไม่สำเร็จ (ไม่มีสิทธิ์หรือเกิดข้อผิดพลาด)',
+            );
+          }
+        },
+      });
   }
 
   onDelete(): void {
@@ -166,17 +129,18 @@ export class TaskDetail implements OnInit {
     this.deleting.set(true);
     this.actionError.set(null);
 
-    this.store.deleteTask(this.id()).subscribe({
-      next: () => {
-        this.deleting.set(false);
-        this.router.navigate(['/tasks']);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.deleting.set(false);
-        this.actionError.set(
-          err.error?.message ?? 'You are not allowed to delete this task.',
-        );
-      },
-    });
+    this.store
+      .deleteTask(this.id())
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.router.navigate(['/tasks']);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.actionError.set(
+            err.error?.message ?? 'You are not allowed to delete this task.',
+          );
+        },
+      });
   }
 }

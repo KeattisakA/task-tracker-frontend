@@ -1,0 +1,20 @@
+.editor {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.back-link {
+  justify-self: start;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.editor-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
