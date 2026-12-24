@@ -1,69 +1,29 @@
-.sidebar {
-  width: var(--sidebar-width);
-  height: 100%;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 20px 14px;
+mat-nav-list {
+  padding: 30px 14px;
+  display: grid;
+  gap: 8px;
 }
-
-.nav-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.nav-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  font-size: 0.925rem;
-  font-weight: 500;
+mat-nav-list::before {
+  content: 'Workspace';
+  text-transform: uppercase;
+  font:
+    500 11px/18px Prompt,
+    sans-serif;
+  letter-spacing: 0.14em;
   color: var(--text-muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  padding: 0 16px 8px;
 }
-
-.nav-link:hover {
-  background: var(--surface-muted);
-  color: var(--text);
+a[mat-list-item] {
+  border-radius: 10px;
 }
-
-.nav-link.active {
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 600;
+a.active {
+  background: var(--primary);
+  box-shadow: 0 5px 12px #162e6b1a;
 }
-
-.nav-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.55;
+a.active [matListItemTitle] {
+  color: white;
+  font-weight: 500;
 }
-
-.nav-link.active .nav-dot {
-  opacity: 1;
-}
-
-@media (max-width: 768px) {
-  .sidebar {
-    width: 100%;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
-  }
-
-  .nav-menu {
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 8px;
-  }
-
-  .nav-link {
-    white-space: nowrap;
-    padding: 8px 12px;
-  }
+a.active mat-icon {
+  color: var(--accent);
 }

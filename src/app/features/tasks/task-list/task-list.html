@@ -1,67 +1,107 @@
-<section class="page-section">
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Tasks</h1>
-      <p class="page-subtitle">Manage and track your team's daily work</p>
-    </div>
-    <div class="header-right">
+<section aria-labelledby="tasks-title">
+  <header>
+    <h1 id="tasks-title">
+      Tasks
       @if (result()?.meta; as meta) {
-        <span class="task-count">{{ meta.total }} tasks</span>
+        <span class="count">{{ meta.total }}</span>
       }
-      <a class="btn-new-task" routerLink="/tasks/new">New Task</a>
-    </div>
-  </div>
+    </h1>
+    <a matButton="filled" routerLink="/tasks/new">
+      <mat-icon fontSet="material-symbols-outlined">add</mat-icon>New Task
+    </a>
+  </header>
 
-  <div class="form-grid">
-    <label class="form-group">
-      <span class="form-label">Search by title</span>
-      <input class="form-input" type="search" [formControl]="search" />
-    </label>
-    <label class="form-group">
-      <span class="form-label">Status</span>
-      <select class="form-input" [formControl]="status">
-        <option value="">All statuses</option>
-        <option value="todo">Todo</option>
-        <option value="doing">Doing</option>
-        <option value="done">Done</option>
-      </select>
-    </label>
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Search by title</mat-label>
+      <mat-icon matIconPrefix fontSet="material-symbols-outlined">search</mat-icon>
+      <input matInput type="search" [formControl]="search" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Status</mat-label>
+      <mat-select [formControl]="status">
+        <mat-option value="">All statuses</mat-option>
+        <mat-option value="todo">Todo</mat-option>
+        <mat-option value="doing">Doing</mat-option>
+        <mat-option value="done">Done</mat-option>
+      </mat-select>
+    </mat-form-field>
   </div>
 
   @if (loading()) {
-    <p class="loading-text" role="status">Loading tasks...</p>
+    <p role="status">Loading tasks...</p>
   } @else if (error(); as message) {
-    <div class="form-alert">
-      <p role="alert">{{ message }}</p>
-      <button class="page-button" type="button" (click)="retry()">Retry</button>
-    </div>
+    <app-error-state [message]="message" [retryable]="true" (retry)="retry()" />
   } @else if (result(); as page) {
-    @if (page.data.length) {
+    @if (!page.data.length) {
+      @if (search.value.trim() || status.value) {
+        <app-empty-state title="No matching tasks." message="Try another title or status." />
+      } @else {
+        <app-empty-state title="No tasks yet" message="Use New Task to add your first task." />
+      }
+    } @else if (isDesktop()) {
+      <div class="table-wrap">
+        <table mat-table [dataSource]="page.data" aria-label="Tasks">
+          <ng-container matColumnDef="title">
+            <th mat-header-cell *matHeaderCellDef>Task</th>
+            <td mat-cell *matCellDef="let task">
+              <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+              @if (task.description) {
+                <p class="description">{{ task.description }}</p>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="project">
+            <th mat-header-cell *matHeaderCellDef>Project</th>
+            <td mat-cell *matCellDef="let task">{{ task.project }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let task">
+              <span class="badge" [attr.data-status]="task.status">{{ task.status }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="assignee">
+            <th mat-header-cell *matHeaderCellDef>Assignee</th>
+            <td mat-cell *matCellDef="let task">{{ task.assignee }}</td>
+          </ng-container>
+          <ng-container matColumnDef="dueDate">
+            <th mat-header-cell *matHeaderCellDef>Due date</th>
+            <td mat-cell *matCellDef="let task"><app-task-due-date [task]="task" /></td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef aria-label="Actions"></th>
+            <td mat-cell *matCellDef="let task">
+              <a
+                matIconButton
+                [routerLink]="['/tasks', task.id]"
+                [attr.aria-label]="'View ' + task.title"
+              >
+                <mat-icon fontSet="material-symbols-outlined">arrow_forward</mat-icon>
+              </a>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    } @else {
       <div class="task-grid">
         @for (task of page.data; track task.id) {
           <app-task-card [task]="task" />
         }
       </div>
-    } @else {
-      <div class="empty-card">
-        <p class="empty-text">No matching tasks.</p>
-      </div>
     }
 
     @if (page.meta.last_page > 1) {
-      <nav class="pagination" aria-label="Task pages">
-        <button class="page-button" type="button"
-          [disabled]="page.meta.current_page <= 1"
-          (click)="goToPage(page.meta.current_page - 1)">
-          Previous
-        </button>
-        <span>Page {{ page.meta.current_page }} of {{ page.meta.last_page }}</span>
-        <button class="page-button" type="button"
-          [disabled]="page.meta.current_page >= page.meta.last_page"
-          (click)="goToPage(page.meta.current_page + 1)">
-          Next
-        </button>
-      </nav>
+      <mat-paginator
+        aria-label="Task pages"
+        [length]="page.meta.total"
+        [pageSize]="page.meta.per_page ?? 20"
+        [hidePageSize]="true"
+        [pageIndex]="page.meta.current_page - 1"
+        (page)="goToPage($event.pageIndex + 1)"
+      />
     }
   }
 </section>

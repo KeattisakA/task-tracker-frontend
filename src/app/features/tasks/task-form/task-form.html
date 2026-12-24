@@ -1,102 +1,130 @@
-<form class="task-form" [formGroup]="form" (ngSubmit)="submit()">
-  <h3 class="form-subtitle">{{ task() ? 'Edit Task' : 'Create New Task' }}</h3>
-
+<form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="saving()">
+  <h2>{{ task() ? 'Edit Task' : 'Create New Task' }}</h2>
   @if (formError(); as err) {
-    <div class="form-alert" role="alert">{{ err }}</div>
+    <app-error-state [message]="err" />
   }
 
-  <div class="form-grid">
+  <div class="fields" [attr.inert]="saving() ? '' : null">
+    <mat-form-field class="wide" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Title</mat-label>
+      <input matInput id="tf-title" formControlName="title" placeholder="Task title" />
+      @if (form.controls.title.hasError('required') || form.controls.title.hasError('pattern')) {
+        <mat-error>Task title is required.</mat-error>
+      } @else if (form.controls.title.hasError('maxlength')) {
+        <mat-error>Task title must not exceed 255 characters.</mat-error>
+      } @else if (form.controls.title.errors?.['server']; as msg) {
+        <mat-error>{{ msg }}</mat-error>
+      }
+    </mat-form-field>
+
     @if (showProjectPicker()) {
-      <div class="form-group">
-        <label class="form-label" for="tf-project">Project</label>
-        <select id="tf-project" class="form-input" formControlName="project_id">
-          <option value="">Select a project</option>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Project</mat-label>
+        <mat-select id="tf-project" formControlName="project_id">
           @for (project of projects(); track project.id) {
-            <option [value]="project.id">{{ project.name }}</option>
+            <mat-option [value]="project.id">{{ project.name }}</mat-option>
           }
-        </select>
-        @if (form.controls.project_id.touched && form.controls.project_id.hasError('required')) {
-          <small class="field-error">Please select a project.</small>
+        </mat-select>
+        @if (form.controls.project_id.hasError('required')) {
+          <mat-error>Please select a project.</mat-error>
+        } @else if (form.controls.project_id.errors?.['server']; as msg) {
+          <mat-error>{{ msg }}</mat-error>
         }
-        @if (form.controls.project_id.errors?.['server']; as msg) {
-          <small class="field-error">{{ msg }}</small>
-        }
-      </div>
+      </mat-form-field>
     }
 
-    <div class="form-group">
-      <label class="form-label" for="tf-title">Title</label>
-      <input
-        id="tf-title"
-        class="form-input"
-        type="text"
-        formControlName="title"
-        placeholder="Task title"
-      />
-      @if (form.controls.title.touched && form.controls.title.hasError('required')) {
-        <small class="field-error">กรุณากรอกชื่องาน</small>
-      }
-      @if (form.controls.title.touched && form.controls.title.hasError('maxlength')) {
-        <small class="field-error">ชื่องานต้องไม่เกิน 255 ตัวอักษร</small>
-      }
-      @if (form.controls.title.errors?.['server']; as msg) {
-        <small class="field-error">{{ msg }}</small>
-      }
-    </div>
-
-    <div class="form-group">
-      <label class="form-label" for="tf-status">Status</label>
-      <select id="tf-status" class="form-input" formControlName="status">
-        <option value="todo">Todo</option>
-        <option value="doing">Doing</option>
-        <option value="done">Done</option>
-      </select>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Status</mat-label>
+      <mat-select id="tf-status" formControlName="status">
+        <mat-option value="todo">Todo</mat-option>
+        <mat-option value="doing">Doing</mat-option>
+        <mat-option value="done">Done</mat-option>
+      </mat-select>
       @if (form.controls.status.errors?.['server']; as msg) {
-        <small class="field-error">{{ msg }}</small>
+        <mat-error>{{ msg }}</mat-error>
       }
-    </div>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Due Date</mat-label>
+      <input
+        matInput
+        id="tf-due-date"
+        formControlName="due_date"
+        [matDatepicker]="picker"
+        [matDatepickerFilter]="allowedDate()"
+        placeholder="MM/DD/YYYY"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+      @if (datePreview(); as preview) {
+        <mat-hint><app-task-due-date [task]="preview" [compact]="true" /></mat-hint>
+      }
+      @if (form.controls.due_date.hasError('matDatepickerParse')) {
+        <mat-error>Enter a valid date in MM/DD/YYYY format or choose one from the calendar.</mat-error>
+      } @else if (form.controls.due_date.hasError('matDatepickerFilter')) {
+        <mat-error>Due date must be today or later.</mat-error>
+      } @else if (form.controls.due_date.errors?.['server']; as msg) {
+        <mat-error>{{ msg }}</mat-error>
+      }
+    </mat-form-field>
 
     @if (!task()) {
-      <div class="form-group">
-        <label class="form-label" for="tf-due-date">Due Date</label>
-        <input id="tf-due-date" class="form-input" type="date" formControlName="due_date" />
-        @if (form.controls.due_date.errors?.['server']; as msg) {
-          <small class="field-error">{{ msg }}</small>
-        }
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="tf-assignee">Assignee</label>
-        <select id="tf-assignee" class="form-input" formControlName="assignee_id">
-          <option value="">-- Unassigned --</option>
-          @for (user of users(); track user.id) {
-            <option [value]="user.id">{{ user.name }} ({{ user.email }})</option>
+      @if (usersLoading()) {
+        <p role="status">Loading users...</p>
+      } @else if (usersFailed()) {
+        <app-error-state message="Failed to load users." [retryable]="true" (retry)="retryUsers()" />
+      } @else {
+        <mat-form-field
+          appearance="outline"
+          subscriptSizing="dynamic"
+          [class.wide]="!showProjectPicker()"
+        >
+          <mat-label>Assignee</mat-label>
+          <input
+            matInput
+            id="tf-assignee"
+            formControlName="assignee_id"
+            placeholder="Search by name or email"
+            [matAutocomplete]="people"
+          />
+          <mat-autocomplete #people="matAutocomplete" [displayWith]="displayUser">
+            <mat-option [value]="null">Unassigned</mat-option>
+            @for (user of filteredUsers(); track user.id) {
+              <mat-option [value]="user">{{ user.name }} ({{ user.email }})</mat-option>
+            } @empty {
+              <mat-option disabled>No matching users</mat-option>
+            }
+          </mat-autocomplete>
+          @if (form.controls.assignee_id.hasError('selection')) {
+            <mat-error>Choose a user from the list or clear the field.</mat-error>
+          } @else if (form.controls.assignee_id.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
           }
-        </select>
-        @if (form.controls.assignee_id.errors?.['server']; as msg) {
-          <small class="field-error">{{ msg }}</small>
-        }
-      </div>
+        </mat-form-field>
+      }
     }
+
+    <mat-form-field class="wide" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Description (optional)</mat-label>
+      <textarea
+        matInput
+        id="tf-desc"
+        rows="4"
+        formControlName="description"
+        placeholder="Add task details"
+      ></textarea>
+      @if (form.controls.description.errors?.['server']; as msg) {
+        <mat-error>{{ msg }}</mat-error>
+      }
+    </mat-form-field>
   </div>
 
-  <div class="form-group">
-    <label class="form-label" for="tf-desc">Description</label>
-    <textarea
-      id="tf-desc"
-      class="form-input"
-      rows="2"
-      formControlName="description"
-      placeholder="Optional task details..."
-    ></textarea>
-    @if (form.controls.description.errors?.['server']; as msg) {
-      <small class="field-error">{{ msg }}</small>
-    }
-  </div>
-
-  <div class="form-actions">
-    <button type="button" class="btn-secondary" (click)="cancelled.emit()">Cancel</button>
-    <button type="submit" class="btn-primary" [disabled]="saving()">
+  <div class="actions">
+    <button matButton="text" type="button" [disabled]="saving()" (click)="cancelled.emit()">
+      Cancel
+    </button>
+    <button matButton="filled" type="submit" [disabled]="saving()">
       {{ saving() ? 'Saving...' : task() ? 'Save Changes' : 'Create Task' }}
     </button>
   </div>

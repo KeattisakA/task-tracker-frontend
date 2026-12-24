@@ -1,21 +1,25 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TaskCard } from './task-card';
 
 describe('TaskCard', () => {
-  let component: TaskCard;
-  let fixture: ComponentFixture<TaskCard>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TaskCard],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TaskCard);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('links to the task and handles missing due dates', () => {
+    TestBed.configureTestingModule({ imports: [TaskCard], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(TaskCard);
+    fixture.componentRef.setInput('task', {
+      id: '12',
+      title: 'Release',
+      project: 'Portal',
+      description: 'Publish changes',
+      assignee: 'Unassigned',
+      status: 'done',
+      dueDate: '-',
+    });
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('a')?.getAttribute('href')).toBe('/tasks/12');
+    expect(root.textContent).toContain('No due date');
+    expect(root.textContent).toContain('Publish changes');
+    expect(root.querySelector('[data-status="done"]')).toBeTruthy();
   });
 });

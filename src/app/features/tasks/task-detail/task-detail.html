@@ -1,148 +1,128 @@
-<section class="detail-section">
-  <div class="top-bar">
-    <a class="back-link" routerLink="/tasks">&larr; Back to Tasks</a>
-
-    @if (!loading() && !loadError() && canManageTask()) {
-      <div class="action-buttons">
-        <a class="btn-secondary edit-link" [routerLink]="['/tasks', id(), 'edit']">Edit Task</a>
-        <button
-          type="button"
-          class="btn-danger"
-          [disabled]="deleting()"
-          (click)="onDelete()"
-        >
-          {{ deleting() ? 'Deleting...' : 'Delete Task' }}
-        </button>
-      </div>
-    }
-  </div>
-
+<section>
+  <a matButton="text" routerLink="/tasks">
+    <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>Back to Tasks
+  </a>
   @if (loading()) {
-    <div class="detail-card">
-      <p class="detail-body" role="status">Loading task...</p>
-    </div>
+    <p role="status">Loading task...</p>
   } @else if (loadError(); as failure) {
-    <div class="detail-card" role="alert">
-      @switch (failure.status) {
-        @case (403) {
-          <h1 class="detail-title">Access denied</h1>
-          <p class="detail-body">You do not have permission to view this task.</p>
-        }
-        @case (404) {
-          <h1 class="detail-title">Task Not Found</h1>
-          <p class="detail-body">No task found with ID "{{ id() }}".</p>
-        }
-        @default {
-          <h1 class="detail-title">Unable to load task</h1>
-          <p class="detail-body">Please try opening the task again.</p>
-        }
+    @switch (failure.status) {
+      @case (403) {
+        <app-error-state title="Access denied" message="You do not have permission to view this task." />
       }
-    </div>
-  } @else if (task(); as currentTask) {
-    <div class="detail-card">
-      <div class="detail-header">
+      @case (404) {
+        <app-error-state title="Task Not Found" message='No task found with ID "{{ id() }}".' />
+      }
+      @default {
+        <app-error-state title="Unable to load task" [retryable]="true" (retry)="retry()" />
+      }
+    }
+  } @else if (task(); as current) {
+    <mat-card appearance="outlined">
+      <header>
+        <div class="identity">
+          <div class="row">
+            Task #{{ current.id }}
+            <span class="badge" [attr.data-status]="current.status">{{ current.status }}</span>
+          </div>
+          <h1>{{ current.title }}</h1>
+        </div>
+        @if (canManageTask()) {
+          <div class="row">
+            <a
+              matButton="outlined"
+              class="edit-link"
+              [disabled]="!!pending()"
+              [routerLink]="['/tasks', id(), 'edit']"
+            >
+              <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>Edit Task
+            </a>
+            <button matButton="text" class="danger" [disabled]="!!pending()" (click)="onDelete()">
+              <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+              {{ pending() === 'delete' ? 'Deleting...' : 'Delete Task' }}
+            </button>
+          </div>
+        }
+      </header>
+
+      @if (current.description) {
+        <p class="description">{{ current.description }}</p>
+      }
+      <dl>
         <div>
-          <span class="task-badge">{{ currentTask.id }}</span>
-          <h1 class="detail-title">{{ currentTask.title }}</h1>
+          <dt>Project</dt>
+          <dd>
+            @if (current.projectId) {
+              <a [routerLink]="['/projects', current.projectId]">{{ current.project }}</a>
+            } @else {
+              {{ current.project }}
+            }
+          </dd>
         </div>
-        <span class="status-pill" [class]="'status-pill status-' + currentTask.status">
-          {{ currentTask.status }}
-        </span>
-      </div>
+        <div>
+          <dt>Assignee</dt>
+          <dd>{{ current.assignee }}</dd>
+        </div>
+        <div>
+          <dt>Due date</dt>
+          <dd><app-task-due-date [task]="current" /></dd>
+        </div>
+      </dl>
 
-      @if (actionError(); as err) {
-        <p class="detail-error">{{ err }}</p>
+      @if (actionError(); as message) {
+        <app-error-state [message]="message" />
       }
-
-      <hr class="divider" />
-
-      <p class="detail-body">{{ currentTask.description }}</p>
-
-      <div class="detail-meta-grid">
-        <div class="meta-item">
-          <span class="meta-label">Project</span>
-          <span class="meta-value">{{ currentTask.project }}</span>
+      @if (canChangeStatus()) {
+        <div>
+          <h2>Change status</h2>
+          <div class="row" role="group" aria-label="Change status">
+            @for (status of statuses; track status) {
+              <button
+                [matButton]="current.status === status ? 'filled' : 'outlined'"
+                [attr.aria-pressed]="current.status === status"
+                [disabled]="!!pending()"
+                (click)="changeStatus(status)"
+              >
+                {{ status }}
+              </button>
+            }
+            @if (pending() === 'status') {
+              <span role="status">Updating...</span>
+            }
+          </div>
         </div>
-        <div class="meta-item">
-          <span class="meta-label">Assignee</span>
-          <span class="meta-value">{{ currentTask.assignee }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">Due Date</span>
-          <span class="meta-value">{{ currentTask.dueDate }}</span>
-        </div>
-      </div>
+      }
 
       @if (canManageTask()) {
-        <div class="status-controls">
-          <span class="meta-label">Assign To</span>
-          <form class="assign-form" [formGroup]="assignForm" (ngSubmit)="onAssign()">
-            <select class="form-input assign-select" formControlName="assignee_id">
-              <option value="">-- Select user --</option>
-              @for (user of assignableUsers(); track user.id) {
-                <option [value]="user.id">{{ user.name }} ({{ user.email }})</option>
-              }
-            </select>
-            <button type="submit" class="btn-primary" [disabled]="assigning()">
-              {{ assigning() ? 'Assigning...' : 'Assign' }}
-            </button>
-          </form>
-          @if (assignForm.controls.assignee_id.touched && assignForm.controls.assignee_id.hasError('required')) {
-            <span class="field-error">Please select an assignee.</span>
-          }
-          @if (assignForm.controls.assignee_id.errors?.['server']; as msg) {
-            <span class="field-error">{{ msg }}</span>
-          }
-          @if (assignSuccess(); as successMsg) {
-            <p class="detail-success">{{ successMsg }}</p>
-          }
-          @if (assignError(); as errMsg) {
-            <p class="detail-error">{{ errMsg }}</p>
+        <div class="assignment">
+          <h2>Assign task</h2>
+          @if (usersLoading()) {
+            <p role="status">Loading users...</p>
+          } @else if (usersFailed()) {
+            <app-error-state message="Failed to load users." [retryable]="true" (retry)="retryUsers()" />
+          } @else if (assignableUsers().length) {
+            <form [formGroup]="assignForm" (ngSubmit)="onAssign()">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Assign to</mat-label>
+                <mat-select formControlName="assignee_id">
+                  @for (user of assignableUsers(); track user.id) {
+                    <mat-option [value]="user.id">{{ user.name }} ({{ user.email }})</mat-option>
+                  }
+                </mat-select>
+                @if (assignForm.controls.assignee_id.hasError('required')) {
+                  <mat-error>Please select an assignee.</mat-error>
+                } @else if (assignForm.controls.assignee_id.errors?.['server']; as msg) {
+                  <mat-error>{{ msg }}</mat-error>
+                }
+              </mat-form-field>
+              <button matButton="filled" type="submit" [disabled]="!!pending()">
+                {{ pending() === 'assign' ? 'Assigning...' : 'Assign' }}
+              </button>
+            </form>
+          } @else {
+            <p>No other assignees available.</p>
           }
         </div>
       }
-
-      <div class="status-controls">
-        <span class="meta-label">Change Status</span>
-        <div class="status-btn-group">
-          <button
-            type="button"
-            class="change-status-btn btn-todo"
-            [class.active]="currentTask.status === 'todo'"
-            (click)="changeStatus('todo')"
-          >
-            Todo
-          </button>
-          <button
-            type="button"
-            class="change-status-btn btn-doing"
-            [class.active]="currentTask.status === 'doing'"
-            (click)="changeStatus('doing')"
-          >
-            Doing
-          </button>
-          <button
-            type="button"
-            class="change-status-btn btn-done"
-            [class.active]="currentTask.status === 'done'"
-            (click)="changeStatus('done')"
-          >
-            Done
-          </button>
-        </div>
-        @if (error(); as errorMsg) {
-          <p class="detail-error">{{ errorMsg }}</p>
-        }
-      </div>
-    </div>
-  } @else {
-    <div class="detail-card">
-      <div class="detail-header">
-        <h1 class="detail-title">Task Not Found</h1>
-        <span class="task-badge">ID: {{ id() }}</span>
-      </div>
-      <hr class="divider" />
-      <p class="detail-body">No task found with ID "{{ id() }}".</p>
-    </div>
+    </mat-card>
   }
 </section>

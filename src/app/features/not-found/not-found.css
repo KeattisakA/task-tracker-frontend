@@ -11,7 +11,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 48px 36px;
+  padding: 40px clamp(12px, 4vw, 36px);
   max-width: 440px;
   width: 100%;
   box-shadow: var(--shadow-md);
@@ -22,10 +22,8 @@
   font-size: 4rem;
   font-weight: 800;
   line-height: 1;
-  background: linear-gradient(135deg, var(--primary), #7c3aed);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--primary);
+  border-bottom: 5px solid var(--accent);
 }
 
 .error-title {
@@ -36,7 +34,17 @@
 }
 
 .error-message {
-  margin-top: 8px;
+  margin: 8px 0 24px;
   font-size: 0.925rem;
   color: var(--text-muted);
+}
+
+mat-icon {
+  color: var(--primary);
+  margin-bottom: 12px;
+  background: var(--primary-soft);
+  border-radius: 50%;
+  padding: 12px;
+  width: 48px;
+  height: 48px;
 }

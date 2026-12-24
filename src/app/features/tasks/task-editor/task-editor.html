@@ -5,14 +5,19 @@
     @if (loading()) {
       <p role="status">{{ id() ? 'Loading task...' : 'Loading projects...' }}</p>
     } @else if (loadError(); as error) {
-      <p role="alert">{{ error }}</p>
-    } @else if (!user()) {
+      <app-error-state [message]="error" [retryable]="retryable()" (retry)="retry()" />
+    } @else if (profileState() === 'failed') {
+      <app-error-state message="Could not load your account details. Please try again."
+        [retryable]="true" (retry)="retryProfile()" />
+    } @else if (profileState() !== 'ready' || !user()) {
       <p role="status">Waiting for your account details.</p>
     } @else if (id() && !canEdit()) {
-      <p role="alert">You do not have permission to edit this task.</p>
+      <app-error-state message="You do not have permission to edit this task." />
     } @else if (!id() && allowedProjects().length === 0) {
-      <p>You need a project you can manage before you can create a task.</p>
-      <a routerLink="/projects">Go to Projects</a>
+      <app-empty-state title="No projects available" icon="folder_open"
+        message="You need a project you can manage before you can create a task.">
+        <a matButton="outlined" routerLink="/projects">Go to Projects</a>
+      </app-empty-state>
     } @else {
       <app-task-form
         [task]="task()"

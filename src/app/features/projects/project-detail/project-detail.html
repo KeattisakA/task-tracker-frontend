@@ -1,144 +1,138 @@
-<section class="detail-section">
-  <div class="top-bar">
-    <a class="back-link" routerLink="/projects">&larr; Back to Projects</a>
-
-    @if (canManageProject()) {
-      <div class="action-buttons">
-        <button type="button" class="btn-secondary" (click)="toggleEdit()">
-          {{ editing() ? 'Cancel Edit' : 'Edit Project' }}
-        </button>
-        <button
-          type="button"
-          class="btn-danger"
-          [disabled]="deleting()"
-          (click)="onDelete()"
-        >
-          {{ deleting() ? 'Deleting...' : 'Delete Project' }}
-        </button>
-      </div>
-    }
-  </div>
-
+<section>
+  <a matButton="text" routerLink="/projects">
+    <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>Back to Projects
+  </a>
   @if (loading()) {
-    <div class="detail-card">
-      <p class="detail-body" role="status">Loading project...</p>
-    </div>
+    <p role="status">Loading project...</p>
   } @else if (loadError(); as error) {
-    <div class="detail-card" role="alert">
-      <h1 class="detail-title">Unable to load project</h1>
-      <p class="detail-error">{{ error }}</p>
-    </div>
-  } @else if (project(); as currentProject) {
-    <div class="detail-card">
-      <div class="detail-header">
-        <div>
-          <span class="project-badge">{{ currentProject.id }}</span>
-          <h1 class="detail-title">{{ currentProject.name }}</h1>
+    <app-error-state [message]="error" [retryable]="true" (retry)="retryProject()" />
+  } @else if (project(); as current) {
+    <mat-card appearance="outlined">
+      <header>
+        <div class="identity">
+          <span class="label">Project #{{ current.id }}</span>
+          <h1>{{ current.name }}</h1>
         </div>
-        <span class="status-pill" [class]="'status-pill status-' + currentProject.status">
-          {{ currentProject.status }}
-        </span>
-      </div>
-
-      @if (actionError(); as err) {
-        <p class="detail-error">{{ err }}</p>
-      }
-
-      <hr class="divider" />
-
-      @if (editing()) {
-        <form class="edit-form" [formGroup]="editForm" (ngSubmit)="onSaveEdit()">
-          <div class="form-group">
-            <label class="meta-label" for="edit-name">Project Name</label>
-            <input id="edit-name" class="form-input" type="text" formControlName="name" />
-            @if (editForm.controls.name.touched && editForm.controls.name.hasError('required')) {
-              <span class="field-error">Project name is required.</span>
-            }
-            @if (editForm.controls.name.errors?.['server']; as msg) {
-              <span class="field-error">{{ msg }}</span>
-            }
+        @if (canManageProject() && !editing()) {
+          <div class="actions">
+            <button matButton="outlined" (click)="toggleEdit()" [disabled]="deleting()">
+              <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>Edit Project
+            </button>
+            <button
+              class="danger"
+              matButton="text"
+              (click)="onDelete()"
+              [disabled]="deleting() || showTaskForm()"
+            >
+              <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+              {{ deleting() ? 'Deleting...' : 'Delete Project' }}
+            </button>
           </div>
-
-          <div class="form-group">
-            <label class="meta-label" for="edit-project-desc">Description</label>
+        }
+      </header>
+      @if (actionError(); as err) {
+        <app-error-state [message]="err" />
+      }
+      @if (editing() && canManageProject()) {
+        <form [formGroup]="editForm" (ngSubmit)="onSaveEdit()">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Project Name</mat-label>
+            <input matInput id="edit-name" formControlName="name" [readonly]="saving()" />
+            @if (
+              editForm.controls.name.hasError('required') ||
+              editForm.controls.name.hasError('pattern')
+            ) {
+              <mat-error>Project name is required.</mat-error>
+            } @else if (editForm.controls.name.hasError('maxlength')) {
+              <mat-error>Project name must not exceed 255 characters.</mat-error>
+            } @else if (editForm.controls.name.errors?.['server']; as msg) {
+              <mat-error>{{ msg }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Description (optional)</mat-label>
             <textarea
+              matInput
               id="edit-project-desc"
-              class="form-input"
               rows="3"
               formControlName="description"
+              [readonly]="saving()"
             ></textarea>
-          </div>
-
-          <div class="edit-actions">
-            <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (editForm.controls.description.errors?.['server']; as msg) {
+              <mat-error>{{ msg }}</mat-error>
+            }
+          </mat-form-field>
+          <div class="actions">
+            <button matButton="text" type="button" (click)="toggleEdit()" [disabled]="saving()">
+              Cancel
+            </button>
+            <button matButton="filled" type="submit" [disabled]="saving()">
               {{ saving() ? 'Saving...' : 'Save Changes' }}
             </button>
           </div>
         </form>
-      } @else {
-        <p class="detail-body">{{ currentProject.description }}</p>
+      } @else if (current.description) {
+        <p class="description">{{ current.description }}</p>
       }
-
-      <div class="detail-meta-grid">
-        <div class="meta-item">
-          <span class="meta-label">Owner</span>
-          <span class="meta-value">{{ currentProject.owner }}</span>
+      <div class="summary">
+        <div class="owner">
+          <mat-icon fontSet="material-symbols-outlined">account_circle</mat-icon>
+          <div>
+            <span class="label">Owner</span>
+            <p>{{ current.owner }}</p>
+          </div>
         </div>
-        <div class="meta-item">
-          <span class="meta-label">Members</span>
-          <span class="meta-value">{{ currentProject.memberCount }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">Progress</span>
-          <span class="meta-value">{{ doneCount() }} / {{ projectTasks().length }} done</span>
-        </div>
+        @if (!tasksLoading() && !tasksError() && projectTasks().length) {
+          <div>
+            <div class="stats">
+              <span>{{ doneCount() }} / {{ projectTasks().length }} visible tasks done</span>
+              <strong>{{ progress() }}%</strong>
+            </div>
+            <mat-progress-bar
+              mode="determinate"
+              [value]="progress()"
+              aria-label="Visible task completion"
+            />
+          </div>
+        }
       </div>
-    </div>
+    </mat-card>
 
-    <div class="tasks-section">
-      <div class="tasks-header">
-        <h2 class="tasks-title">Tasks in {{ currentProject.name }}</h2>
-        <div class="action-buttons">
-          <span class="task-count">{{ projectTasks().length }} tasks</span>
-          @if (canManageProject()) {
-            <button type="button" class="btn-primary" (click)="toggleTaskForm()">
-              {{ showTaskForm() ? 'Cancel' : '+ New Task' }}
-            </button>
-          }
-        </div>
-      </div>
-
-      @if (canManageProject() && showTaskForm()) {
-        <div class="detail-card">
-          <app-task-form
-            [projectId]="+id()"
-            [users]="assignableUsers()"
-            (saved)="onTaskSaved($event)"
-            (cancelled)="showTaskForm.set(false)"
-          />
-        </div>
+    <header>
+      <h2>
+        Project tasks
+        @if (!tasksLoading() && !tasksError()) {
+          <span class="count">{{ projectTasks().length }}</span>
+        }
+      </h2>
+      @if (canManageProject() && !showTaskForm() && !tasksLoading() && !tasksError()) {
+        <button matButton="filled" (click)="openTaskForm()" [disabled]="deleting()">
+          <mat-icon fontSet="material-symbols-outlined">add</mat-icon>New Task
+        </button>
       }
-
-      @if (projectTasks().length > 0) {
-        <div class="task-grid">
-          @for (task of projectTasks(); track task.id) {
-            <app-task-card [task]="task" />
-          }
-        </div>
-      } @else {
-        <div class="empty-card">
-          <p class="detail-body">No tasks assigned to this project yet.</p>
-        </div>
-      }
-    </div>
-  } @else {
-    <div class="detail-card">
-      <div class="detail-header">
-        <h1 class="detail-title">Project Not Found</h1>
-        <span class="project-badge">ID: {{ id() }}</span>
+    </header>
+    @if (canManageProject() && showTaskForm()) {
+      <mat-card appearance="outlined">
+        <app-task-form
+          [projectId]="+id()"
+          [users]="assignableUsers()"
+          (saved)="onTaskSaved($event)"
+          (cancelled)="showTaskForm.set(false)"
+        />
+      </mat-card>
+    }
+    @if (tasksLoading()) {
+      <p role="status">Loading tasks...</p>
+    } @else if (tasksError(); as error) {
+      <app-error-state [message]="error" [retryable]="true" (retry)="retryTasks()" />
+    } @else if (projectTasks().length) {
+      <div class="task-grid">
+        @for (task of projectTasks(); track task.id) {
+          <app-task-card [task]="task" />
+        }
       </div>
-      <hr class="divider" />
-      <p class="detail-body">No project found with ID "{{ id() }}".</p>
-    </div>
+    } @else if (!showTaskForm()) {
+      <app-empty-state title="No visible tasks in this project yet." />
+    }
   }
 </section>

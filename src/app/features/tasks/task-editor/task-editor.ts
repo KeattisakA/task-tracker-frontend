@@ -1,8 +1,8 @@
+import { EmptyState, ErrorState } from '../../../shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
-  DestroyRef,
-  OnInit,
+  ChangeDetectionStrategy,
   computed,
   effect,
   inject,
@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -21,15 +21,17 @@ import { TaskForm } from '../task-form/task-form';
 import { TaskStore } from '../task.store';
 
 @Component({
-  imports: [RouterLink, TaskForm],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [EmptyState, ErrorState, RouterLink, TaskForm, MatButtonModule],
   templateUrl: './task-editor.html',
   styleUrl: './task-editor.css',
 })
-export class TaskEditor implements OnInit {
+export class TaskEditor {
   private readonly auth = inject(AuthService);
   private readonly taskStore = inject(TaskStore);
   private readonly projectStore = inject(ProjectStore);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly attempts = signal(0);
+  readonly retryable = signal(false);
   private readonly router = inject(Router);
 
   readonly id = input<string>();
@@ -37,6 +39,7 @@ export class TaskEditor implements OnInit {
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
+  readonly profileState = this.auth.profileState;
   readonly user = this.auth.user;
   readonly assignableUsers = computed(() =>
     this.taskStore.users().filter((user) => user.role !== 'admin'),
@@ -55,48 +58,47 @@ export class TaskEditor implements OnInit {
   constructor() {
     effect((onCleanup) => {
       const id = this.id();
-      if (!id) {
-        return;
-      }
-
-      this.loading.set(true);
-      this.loadError.set(null);
-      this.task.set(null);
-      const request = untracked(() =>
-        this.taskStore
-          .loadTaskById(id)
-          .pipe(finalize(() => this.loading.set(false)))
-          .subscribe({
-            next: (task) => this.task.set(task),
-            error: (err: HttpErrorResponse) => {
-              this.loadError.set(
-                err.status === 403
-                  ? 'You do not have permission to edit this task.'
-                  : (err.error?.message ?? 'Failed to load task.'),
-              );
-            },
-          }),
-      );
+      this.attempts();
+      const request = untracked(() => this.load(id));
       onCleanup(() => request.unsubscribe());
     });
   }
 
-  ngOnInit(): void {
-    if (this.id()) {
-      return;
-    }
+  retryProfile(): void {
+    this.auth.loadCurrentUser();
+  }
 
-    if (this.taskStore.users().length === 0) {
+  retry(): void {
+    this.attempts.update((count) => count + 1);
+  }
+
+  private load(id?: string) {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.task.set(null);
+    const onError = (err: HttpErrorResponse) => {
+      this.retryable.set(err.status === 0 || err.status === 429 || err.status >= 500);
+      const fallback = id ? 'Failed to load task.' : 'Failed to load projects.';
+      this.loadError.set(
+        id && err.status === 403
+          ? 'You do not have permission to edit this task.'
+          : (err.error?.message ?? fallback),
+      );
+    };
+    const finish = () => this.loading.set(false);
+    if (id) {
+      return this.taskStore.loadTaskById(id).pipe(finalize(finish)).subscribe({
+        next: (task) => this.task.set(task),
+        error: onError,
+      });
+    }
+    if (!this.taskStore.users().length && !this.taskStore.usersFailed()) {
       this.taskStore.loadUsers();
     }
-    this.projectStore
-      .listProjectOptions()
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: (projects) => this.projects.set(projects),
-        error: (err: HttpErrorResponse) =>
-          this.loadError.set(err.error?.message ?? 'Failed to load projects.'),
-      });
+    return this.projectStore.listProjectOptions().pipe(finalize(finish)).subscribe({
+      next: (projects) => this.projects.set(projects),
+      error: onError,
+    });
   }
 
   backToTasks(): void {

@@ -1,85 +1,73 @@
-<section class="page-section">
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Projects</h1>
-      <p class="page-subtitle">Track workspace initiatives and task progress</p>
-    </div>
-    <div class="header-right">
-      <span class="project-count">{{ totalProjects() }} projects</span>
-      <button type="button" class="btn-new-project" (click)="toggleForm()">
-        {{ showForm() ? 'Cancel' : '+ New Project' }}
-      </button>
-    </div>
-  </div>
+<section aria-labelledby="projects-title">
+  <header>
+    <h1 id="projects-title">
+      Projects
+      @if (!loading() && !storeError()) {
+        <span class="count">{{ totalProjects() }}</span>
+      }
+    </h1>
+    <button
+      matButton="filled"
+      type="button"
+      (click)="toggleForm()"
+      [attr.aria-expanded]="showForm()"
+      [disabled]="loading() || submitting() || !!storeError()"
+    >
+      <mat-icon fontSet="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</mat-icon>
+      {{ showForm() ? 'Cancel' : 'New Project' }}
+    </button>
+  </header>
 
   @if (showForm()) {
-    <form class="project-form-card" [formGroup]="form" (ngSubmit)="onCreateProject()">
-      <h2 class="form-title">Create New Project</h2>
-
-      @if (formError(); as err) {
-        <div class="form-alert">{{ err }}</div>
-      }
-
-      <div class="form-group">
-        <label class="form-label" for="name">Project Name</label>
-        <input
-          id="name"
-          class="form-input"
-          type="text"
-          formControlName="name"
-          placeholder="Project name"
-        />
-        @if (form.controls.name.touched && form.controls.name.hasError('required')) {
-          <span class="field-error">Project name is required.</span>
+    <mat-card appearance="outlined">
+      <form [formGroup]="form" (ngSubmit)="onCreateProject()">
+        <h2 mat-card-title>Create New Project</h2>
+        @if (formError(); as err) {
+          <app-error-state [message]="err" />
         }
-        @if (form.controls.name.touched && form.controls.name.hasError('maxlength')) {
-          <span class="field-error">Project name must not exceed 255 characters.</span>
-        }
-        @if (form.controls.name.errors?.['server']; as msg) {
-          <span class="field-error">{{ msg }}</span>
-        }
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="description">Description</label>
-        <textarea
-          id="description"
-          class="form-input"
-          rows="2"
-          formControlName="description"
-          placeholder="Optional project description..."
-        ></textarea>
-        @if (form.controls.description.errors?.['server']; as msg) {
-          <span class="field-error">{{ msg }}</span>
-        }
-      </div>
-
-      <div class="form-actions">
-        <button type="submit" class="btn-submit" [disabled]="submitting()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Project Name</mat-label>
+          <input matInput formControlName="name" [readonly]="submitting()" />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error>Project name is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error>Project name must not exceed 255 characters.</mat-error>
+          } @else if (form.controls.name.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Description (optional)</mat-label>
+          <textarea
+            matInput
+            rows="3"
+            formControlName="description"
+            [readonly]="submitting()"
+          ></textarea>
+          @if (form.controls.description.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
+          }
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="submitting()">
           {{ submitting() ? 'Saving...' : 'Create Project' }}
         </button>
-      </div>
-    </form>
-  }
-
-  @if (storeError(); as err) {
-    <div class="form-alert">{{ err }}</div>
+      </form>
+    </mat-card>
   }
 
   @if (loading()) {
-    <p class="loading-text">Loading projects...</p>
-  } @else if (projectSummaries().length === 0) {
-    <div class="empty-card">
-      <p class="empty-text">ยังไม่มี project</p>
-    </div>
+    <p role="status">Loading projects...</p>
+  } @else if (storeError(); as err) {
+    <app-error-state [message]="err" [retryable]="true" (retry)="reload()" />
+  } @else if (!projects().length) {
+    <app-empty-state icon="folder_open" title="No projects yet"
+      message="Use New Project to create your first project." />
   } @else {
     <div class="project-grid">
-      @for (item of projectSummaries(); track item.project.id) {
+      @for (project of projects(); track project.id) {
         <app-project-card
-          [project]="item.project"
-          [taskCount]="item.taskCount"
-          [doneCount]="item.doneCount"
-          (selectProject)="onSelectProject($event)"
+          [project]="project"
+          [counts]="project.counts ?? null"
         />
       }
     </div>

@@ -1,12 +1,22 @@
-<aside class="sidebar">
-  <nav class="nav-menu" aria-label="Main Navigation">
-    <a class="nav-link" routerLink="/tasks" routerLinkActive="active">
-      <span class="nav-dot"></span>
-      <span>Tasks</span>
-    </a>
-    <a class="nav-link" routerLink="/projects" routerLinkActive="active">
-      <span class="nav-dot"></span>
-      <span>Projects</span>
-    </a>
-  </nav>
-</aside>
+<mat-nav-list aria-label="Main navigation">
+  <a
+    mat-list-item
+    routerLink="/tasks"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    (click)="selected.emit()"
+  >
+    <mat-icon matListItemIcon fontSet="material-symbols-outlined">task_alt</mat-icon>
+    <span matListItemTitle>Tasks</span>
+  </a>
+  <a
+    mat-list-item
+    routerLink="/projects"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    (click)="selected.emit()"
+  >
+    <mat-icon matListItemIcon fontSet="material-symbols-outlined">folder_open</mat-icon>
+    <span matListItemTitle>Projects</span>
+  </a>
+</mat-nav-list>

@@ -1,14 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
-import { MainLayout } from './core/layout/main-layout/main-layout';
-import { Login } from './features/login/login';
-import { NotFound } from './features/not-found/not-found';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'tasks', pathMatch: 'full' },
   {
     path: '',
-    component: MainLayout,
+    loadComponent: () =>
+      import('./core/layout/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
       {
         path: 'tasks',
@@ -27,11 +25,12 @@ export const routes: Routes = [
       {
         path: 'login',
         canActivate: [guestGuard],
-        component: Login,
+        loadComponent: () => import('./features/login/login').then((m) => m.Login),
       },
       {
         path: '**',
-        component: NotFound,
+        loadComponent: () =>
+          import('./features/not-found/not-found').then((m) => m.NotFound),
       },
     ],
   },

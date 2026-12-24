@@ -1,0 +1,26 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: capitalize;
+  font: var(--mat-sys-label-large);
+  background: #eef2f7;
+  color: #475569;
+}
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.badge[data-status='doing'] {
+  background: #fff2c7;
+  color: #765000;
+}
+.badge[data-status='done'] {
+  background: #dcfce7;
+  color: #166534;
+}

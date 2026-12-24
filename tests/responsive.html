@@ -1,0 +1,194 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Task Tracker layout checks</title>
+<style>
+  body {
+    font: 15px system-ui;
+    margin: 24px;
+    background: #f5f7fa;
+    color: #162e6b;
+  }
+  table {
+    border-collapse: collapse;
+    background: white;
+  }
+  th,
+  td {
+    padding: 8px;
+    border: 1px solid #ccd;
+  }
+  td {
+    color: #12613f;
+  }
+  td.fail {
+    color: #b72323;
+  }
+  iframe {
+    border: 0;
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: top left;
+    transform: scale(0.45);
+  }
+  #stage {
+    position: relative;
+    height: 420px;
+  }
+  a {
+    color: #162e6b;
+  }
+</style>
+<h1>Task Tracker layout checks</h1>
+<p id="summary">Starting...</p>
+<table id="results"></table>
+<pre id="issues"></pre>
+<div id="stage"></div>
+<script type="module">
+  const widths = [320, 375, 599, 600, 768, 1023, 1024, 1280, 1440];
+  const pages = {
+    '/login': '#login-title',
+    '/tasks': 'app-task-list',
+    '/tasks/new': '#tf-project',
+    '/tasks/1': 'app-task-detail .edit-link',
+    '/tasks/1/edit': '#tf-title',
+    '/projects': 'app-project-card mat-progress-bar',
+    '/projects/1': 'app-project-detail app-task-card',
+    '/missing': 'app-not-found a[href="/tasks"]',
+    '/tasks/1dwad': 'app-not-found h1',
+    '/tasks/1dwad/edit': 'app-not-found h1',
+    '/projects/1abc': 'app-not-found h1',
+    '/missing?case=guest': 'app-not-found a[href="/login"]',
+    '/tasks/new?case=profile-error': '.editor-card [role=alert] button',
+    '/tasks/1/edit?case=profile-error': '.editor-card [role=alert] button',
+    '/tasks/new?case=users-error': 'app-task-form [role=alert] button',
+    '/tasks/new?case=500': '.editor-card [role=alert] button',
+    '/tasks/1/edit?case=500': '.editor-card [role=alert] button',
+    '/tasks?case=empty': 'app-task-list .empty',
+    '/projects?case=empty': 'app-project-list .empty',
+    '/tasks?case=500': 'app-task-list [role=alert]',
+    '/projects?case=500': 'app-project-list [role=alert]',
+    '/tasks/1?case=403': 'app-task-detail [role=alert]',
+    '/tasks/1?case=404': 'app-task-detail [role=alert]',
+    '/projects/1?case=403': 'app-project-detail [role=alert]',
+    '/tasks/1?case=member': 'app-task-detail [aria-pressed]',
+    '/projects/1?case=member': 'app-project-detail app-task-card',
+    '/tasks/1/edit?case=member': 'app-task-editor [role=alert], .editor [role=alert]',
+    '/tasks/new?case=member': '.editor-card a',
+    '/tasks/1?case=admin': 'app-task-detail .edit-link',
+    '/projects/1?case=admin': 'app-project-detail .danger',
+    '/projects/1?case=guest': '#login-title',
+    '/tasks/new?case=guest': '#login-title',
+  };
+  const table = document.querySelector('#results');
+  const failures = [];
+  let passed = 0;
+  const heading = table.insertRow();
+  for (const label of ['Page', ...widths]) heading.insertCell().textContent = label;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  for (const [path, selector] of Object.entries(pages)) {
+    const row = table.insertRow();
+    const link = document.createElement('a');
+    link.href = path;
+    link.textContent = path;
+    row.insertCell().append(link);
+    const frames = widths.map((width) => {
+      const frame = document.createElement('iframe');
+      frame.width = width;
+      frame.height = width < 600 ? 812 : 900;
+      const cell = row.insertCell();
+      cell.textContent = '...';
+      const ready = new Promise((resolve) => {
+        frame.onload = resolve;
+      });
+      frame.src = path;
+      document.querySelector('#stage').append(frame);
+      return { frame, width, cell, ready };
+    });
+    await Promise.all(
+      frames.map(async ({ frame, width, cell, ready }) => {
+        const issues = [];
+        try {
+          await Promise.race([ready, wait(12000)]);
+          const doc = frame.contentDocument;
+          const find = (s) => doc.querySelector(s);
+          for (let i = 0; i < 100 && (!find(selector) || find('mat-spinner')); i++) await wait(50);
+          await Promise.race([doc.fonts.ready, wait(3000)]);
+          await wait(500);
+          if (!find(selector) || find('mat-spinner')) issues.push('route or loading');
+          if (path === '/tasks' && !find(width >= 1024 ? 'table' : 'app-task-card'))
+            issues.push('task view');
+          if (path === '/tasks' || path === '/projects/1') {
+            const colors = new Set();
+            for (const kind of ['overdue', 'today', 'soon', 'upcoming', 'done', 'none']) {
+              const badge = find('[data-due="' + kind + '"]');
+              if (!badge?.textContent.trim()) issues.push('missing due date ' + kind);
+              else colors.add(frame.contentWindow.getComputedStyle(badge).backgroundColor);
+            }
+            if (colors.size !== 6) issues.push('due date colors');
+          }
+          if (path === '/tasks/1' && !find('dd [data-due="upcoming"]')) issues.push('detail date');
+          if (path === '/tasks/1/edit' && !find('mat-hint [data-due="upcoming"]'))
+            issues.push('date preview');
+          const guest = path === '/login' || path.endsWith('case=guest');
+          if (!!find('[aria-label="Toggle navigation"]') !== (!guest && width < 1024))
+            issues.push('nav');
+          if (
+            path.endsWith('case=member') &&
+            find(
+              '.danger, .edit-link, app-task-form, .assignment, app-project-detail header button',
+            )
+          )
+            issues.push('member controls');
+          if (!guest && find('app-header .done')?.textContent.trim() !==
+            (path.endsWith('case=empty') ? 'Done: 0' : 'Done: 31')) issues.push('header count');
+          if (guest && find('app-sidebar')) issues.push('guest navigation');
+          if (path === '/login' && find('.login-art')?.offsetWidth > 0 !== width >= 850)
+            issues.push('login art');
+          for (const grid of doc.querySelectorAll('.task-grid,.project-grid,.fields')) {
+            const expected = width < 600 ? 1 : width < 1024 || grid.matches('.fields') ? 2 : 3;
+            if (
+              frame.contentWindow.getComputedStyle(grid).gridTemplateColumns.split(' ').length !==
+              expected
+            )
+              issues.push('columns');
+          }
+          for (const el of doc.querySelectorAll(
+            'html,mat-toolbar,mat-sidenav-content,main,main section,mat-card,[data-due],.table-wrap,form,.fields,.actions,mat-paginator',
+          )) {
+            if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) {
+              issues.push(el.tagName + ' overflow ' + (el.scrollWidth - el.clientWidth));
+              if (el.matches('.fields')) {
+                const edge = el.getBoundingClientRect().right;
+                const outside = [...el.querySelectorAll('*')].filter(
+                  (item) => item.getBoundingClientRect().right > edge + 2,
+                );
+                issues.push(...outside.map((item) => item.tagName + '.' + item.classList[0]));
+              }
+            }
+          }
+          if (!find('main')) issues.push('no main');
+        } catch (error) {
+          issues.push(error.message);
+        }
+        if (issues.length) {
+          failures.push(path + ' ' + width + 'px ' + issues.join(', '));
+          cell.className = 'fail';
+          cell.textContent = 'FAIL';
+        } else {
+          passed++;
+          cell.textContent = 'PASS';
+        }
+        document.querySelector('#issues').textContent = failures.join('\n');
+        document.querySelector('#summary').textContent =
+          passed +
+          ' passed, ' +
+          failures.length +
+          ' failed of ' +
+          widths.length * Object.keys(pages).length;
+      }),
+    );
+    for (const { frame } of frames) frame.remove();
+  }
+  document.title = 'Finished: ' + document.querySelector('#summary').textContent;
+</script>

@@ -1,20 +1,53 @@
-<header class="header">
-  <a class="header-brand" routerLink="/tasks">
-    <span class="brand-logo">TT</span>
-    <span class="brand-title">Task-Tracker</span>
-  </a>
-  <div class="header-actions">
-    @if (isAuthenticated()) {
-      <span class="done-badge">Done: {{ doneCount() }}</span>
-      @if (user(); as currentUser) {
-        <span class="user-badge" [title]="currentUser.email">
-          <span class="user-avatar">{{ currentUser.name.charAt(0).toUpperCase() }}</span>
-          <span class="user-name">{{ currentUser.name }} ({{ currentUser.email }})</span>
-        </span>
-      }
-      <button type="button" class="login-btn" (click)="onLogout()">Logout</button>
-    } @else {
-      <a class="login-btn" routerLink="/login" routerLinkActive="active">Login</a>
+<header>
+  <mat-toolbar>
+    @if (showMenu()) {
+      <button
+        matIconButton
+        type="button"
+        aria-label="Toggle navigation"
+        aria-controls="main-navigation"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="menuToggle.emit()"
+      >
+        <mat-icon fontSet="material-symbols-outlined">menu</mat-icon>
+      </button>
     }
-  </div>
+    <a class="brand" routerLink="/tasks" aria-label="Task-Tracker">
+      <img src="task-mark.svg" width="36" height="36" alt="" />
+      <span class="title">Task Tracker</span>
+    </a>
+    @if (isAuthenticated()) {
+      @if (doneCount() === null) {
+        <button matIconButton type="button" aria-label="Retry loading completed task count"
+          (click)="progress.refresh()">
+          <mat-icon fontSet="material-symbols-outlined">refresh</mat-icon>
+        </button>
+      } @else {
+        <span class="done">Done: {{ doneCount() ?? '…' }}</span>
+      }
+      <button
+        matButton="text"
+        type="button"
+        [matMenuTriggerFor]="account"
+        aria-label="Account menu"
+      >
+        <mat-icon fontSet="material-symbols-outlined">account_circle</mat-icon>
+        <span class="name">{{ user()?.name || 'Account' }}</span>
+      </button>
+      <mat-menu #account="matMenu" xPosition="before">
+        @if (user(); as currentUser) {
+          <div class="profile">
+            <strong>{{ currentUser.name }}</strong>
+            <span>{{ currentUser.email }}</span>
+          </div>
+        }
+        <button mat-menu-item type="button" (click)="onLogout()">
+          <mat-icon fontSet="material-symbols-outlined">logout</mat-icon>
+          Logout
+        </button>
+      </mat-menu>
+    } @else {
+      <a matButton="outlined" routerLink="/login">Login</a>
+    }
+  </mat-toolbar>
 </header>

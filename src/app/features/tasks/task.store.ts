@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { TaskProgress } from './task-progress';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
-import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
+import { EMPTY, Observable, expand, finalize, map, reduce, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService, AuthUser } from '../../core/auth/auth.service';
 import {
@@ -30,23 +31,18 @@ interface ApiTask {
 
 @Injectable({ providedIn: 'root' })
 export class TaskStore {
+  private readonly progress = inject(TaskProgress);
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly tasksUrl = `${environment.apiUrl}/tasks`;
 
   private readonly _tasks = signal<Record<string, Task>>({});
   private readonly _users = signal<AuthUser[]>([]);
-  private readonly _loading = signal(false);
-  private readonly _error = signal<string | null>(null);
 
   readonly tasks = computed(() => Object.values(this._tasks()));
   readonly users = this._users.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly error = this._error.asReadonly();
-
-  readonly doneCount = computed(
-    () => this.tasks().filter((t) => t.status === 'done').length,
-  );
+  readonly usersLoading = signal(false);
+  readonly usersFailed = signal(false);
 
   constructor() {
     effect(() => {
@@ -59,21 +55,7 @@ export class TaskStore {
   clear(): void {
     this._tasks.set({});
     this._users.set([]);
-    this._error.set(null);
-    this._loading.set(false);
-  }
-
-  loadTasks(): void {
-    this._loading.set(true);
-    this._error.set(null);
-
-    this.listTasks().subscribe({
-      next: () => this._loading.set(false),
-      error: (err: HttpErrorResponse) => {
-        this._error.set(err.error?.message ?? 'Failed to load tasks');
-        this._loading.set(false);
-      },
-    });
+    this.usersFailed.set(false);
   }
 
   listTasks(
@@ -134,12 +116,15 @@ export class TaskStore {
   }
 
   loadUsers(): void {
+    if (this.usersLoading()) return;
+    this.usersLoading.set(true);
+    this.usersFailed.set(false);
     this.http
       .get<{ data: AuthUser[] }>(`${environment.apiUrl}/users`)
-      .pipe(map((res) => res.data))
+      .pipe(map((res) => res.data), finalize(() => this.usersLoading.set(false)))
       .subscribe({
         next: (users) => this._users.set(users),
-        error: () => this._users.set([]),
+        error: () => this.usersFailed.set(true),
       });
   }
 
@@ -160,6 +145,7 @@ export class TaskStore {
     return this.http.post<ApiTask>(this.tasksUrl, payload).pipe(
       map((raw) => this.mapTask(raw)),
       tap((created) => {
+        this.progress.refresh();
         this._tasks.update((map) => ({ [created.id]: created, ...map }));
       }),
     );
@@ -169,6 +155,7 @@ export class TaskStore {
     return this.http.put<ApiTask>(`${this.tasksUrl}/${id}`, payload).pipe(
       map((raw) => this.mapTask(raw)),
       tap((updated) => {
+        this.progress.refresh();
         this._tasks.update((map) => ({ ...map, [id]: updated }));
       }),
     );
@@ -182,6 +169,7 @@ export class TaskStore {
       .pipe(
         map((res) => this.mapTask(res.data)),
         tap((updated) => {
+          this.progress.refresh();
           this._tasks.update((map) => ({ ...map, [id]: updated }));
         }),
       );
@@ -190,35 +178,24 @@ export class TaskStore {
   deleteTask(id: string): Observable<unknown> {
     return this.http.delete(`${this.tasksUrl}/${id}`).pipe(
       tap(() => {
+        this.progress.refresh();
         this._tasks.update(({ [id]: _, ...rest }) => rest);
       }),
     );
   }
 
-  updateStatus(id: string, status: TaskStatus): void {
-    this._error.set(null);
-
-    this.http
-      .patch<{ data: ApiTask }>(`${this.tasksUrl}/${id}/status`, { status })
-      .pipe(map((res) => this.mapTask(res.data)))
-      .subscribe({
-        next: (updated) => {
-          this._tasks.update((map) => {
-            const current = map[id];
-            if (!current) {
-              return { ...map, [id]: updated };
-            }
-            return { ...map, [id]: { ...current, status: updated.status } };
-          });
-        },
-        error: (err: HttpErrorResponse) => {
-          this._error.set(
-            err.error?.message ?? 'You are not allowed to update this task',
-          );
-        },
-      });
+  updateStatus(id: string, status: TaskStatus): Observable<Task> {
+    return this.http.patch<{ data: ApiTask }>(`${this.tasksUrl}/${id}/status`, { status }).pipe(
+      map(({data}) => this.mapTask(data)),
+      tap(updated => {
+        this.progress.refresh();
+        this._tasks.update(tasks => ({
+          ...tasks,
+          [id]: tasks[id] ? { ...tasks[id], status: updated.status } : updated,
+        }));
+      }),
+    );
   }
-
   private mapTask(raw: ApiTask): Task {
     return {
       id: String(raw.id),

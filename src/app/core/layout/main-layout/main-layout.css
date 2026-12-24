@@ -1,29 +1,29 @@
-.app-shell {
-  min-height: 100vh;
+:host {
   display: flex;
   flex-direction: column;
+  height: 100dvh;
 }
 
-.layout-body {
+mat-sidenav-container {
   flex: 1;
-  display: flex;
-  min-height: calc(100vh - var(--header-height));
+  background: var(--bg);
+}
+
+mat-sidenav {
+  width: min(var(--sidebar-width), 85vw);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  border-radius: 0;
 }
 
 .main-content {
-  flex: 1;
-  padding: 28px 32px;
   max-width: 1200px;
-  width: 100%;
   margin: 0 auto;
+  padding: 20px 16px;
 }
 
-@media (max-width: 768px) {
-  .layout-body {
-    flex-direction: column;
-  }
-
+@media (min-width: 600px) {
   .main-content {
-    padding: 20px 16px;
+    padding: 28px 32px;
   }
 }

@@ -1,91 +1,45 @@
-.task-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+:host {
+  display: block;
+  min-width: 0;
 }
 
-.form-subtitle {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.form-grid {
+form,
+.fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
 
-.form-group {
+h2 {
+  font: var(--mat-sys-title-large);
+}
+.wide {
+  grid-column: 1 / -1;
+}
+mat-form-field {
+  min-width: 0;
+}
+/* Leave room for the full Material touch target at the end of the field. */
+mat-datepicker-toggle {
+  display: inline-block;
+  margin-inline-end: 6px;
+}
+textarea {
+  resize: vertical;
+}
+
+
+.actions {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.form-input {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: 0.9rem;
-  background: var(--surface);
-  color: var(--text);
-}
-
-.form-alert {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
-  font-size: 0.85rem;
-}
-
-.field-error {
-  font-size: 0.78rem;
-  color: #dc2626;
-}
-
-.form-actions {
-  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 
-.btn-primary,
-.btn-secondary {
-  padding: 7px 14px;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-.btn-primary {
-  background: var(--primary);
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background: var(--primary-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
+@media (min-width: 600px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

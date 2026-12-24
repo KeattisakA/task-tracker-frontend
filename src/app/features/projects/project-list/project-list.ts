@@ -1,27 +1,42 @@
+import { EmptyState, ErrorState } from '../../../shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Router } from '@angular/router';
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { finalize } from 'rxjs';
-import { Project } from '../../../shared/models/project';
-import { TaskStore } from '../../tasks/task.store';
+
 import { ProjectCard } from '../project-card/project-card';
 import { ProjectStore } from '../project.store';
 
 @Component({
-  imports: [ProjectCard, ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    EmptyState,
+    ErrorState,
+    ProjectCard,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatIconModule,
+  ],
   selector: 'app-project-list',
   styleUrl: './project-list.css',
   templateUrl: './project-list.html',
 })
 export class ProjectList implements OnInit {
   private readonly store = inject(ProjectStore);
-  private readonly taskStore = inject(TaskStore);
-  private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
   readonly projects = this.store.projects;
@@ -39,22 +54,12 @@ export class ProjectList implements OnInit {
   });
 
   ngOnInit(): void {
-    this.store.loadProjects();
-    this.taskStore.loadTasks();
+    this.reload();
   }
 
-  readonly projectSummaries = computed(() => {
-    const tasks = this.taskStore.tasks();
-    return this.projects().map((project) => {
-      const projectTasks = tasks.filter((t) => t.project === project.name);
-      const doneCount = projectTasks.filter((t) => t.status === 'done').length;
-      return {
-        project,
-        taskCount: projectTasks.length,
-        doneCount,
-      };
-    });
-  });
+  reload(): void {
+    this.store.loadProjects();
+  }
 
   toggleForm(): void {
     this.showForm.update((open) => !open);
@@ -62,6 +67,9 @@ export class ProjectList implements OnInit {
   }
 
   onCreateProject(): void {
+    if (this.submitting()) return;
+    if (!this.form.controls.name.value.trim())
+      this.form.controls.name.setErrors({ required: true });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -73,7 +81,7 @@ export class ProjectList implements OnInit {
     const raw = this.form.getRawValue();
     this.store
       .createProject({
-        name: raw.name,
+        name: raw.name.trim(),
         description: raw.description || undefined,
       })
       .pipe(finalize(() => this.submitting.set(false)))
@@ -92,15 +100,9 @@ export class ProjectList implements OnInit {
               this.form.get(field)?.setErrors({ server: messages[0] });
             }
           } else {
-            this.formError.set(
-              err.error?.message ?? 'Failed to create project.',
-            );
+            this.formError.set(err.error?.message ?? 'Failed to create project.');
           }
         },
       });
-  }
-
-  onSelectProject(project: Project) {
-    this.router.navigate(['/projects', project.id]);
   }
 }
