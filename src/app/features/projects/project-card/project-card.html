@@ -1,24 +1,34 @@
-<button type="button" class="project-card" (click)="onSelect()">
-  <div class="project-card-top">
-    <span class="project-id">{{ project().id }}</span>
-    <span class="status-badge" [class]="'status-badge status-' + project().status">
-      {{ project().status }}
-    </span>
+<mat-card appearance="outlined">
+  <div class="meta">
+    <mat-icon fontSet="material-symbols-outlined">folder_open</mat-icon>
+    <span>#{{ project().id }}</span>
+    <mat-icon class="arrow" fontSet="material-symbols-outlined">arrow_forward</mat-icon>
   </div>
-
-  <h2 class="project-title">{{ project().name }}</h2>
-  <p class="project-desc">{{ project().description }}</p>
-
-  <div class="project-stats">
-    <span>{{ doneCount() }} / {{ taskCount() }} tasks done</span>
-    <span>{{ project().memberCount }} members</span>
+  <h2 mat-card-title>
+    <a [routerLink]="['/projects', project().id]">{{ project().name }}</a>
+  </h2>
+  @if (project().description) {
+    <p>{{ project().description }}</p>
+  }
+  <div class="progress">
+    @if (counts(); as tasks) {
+      @if (tasks.total) {
+        <div class="stats">
+          <span>{{ tasks.done }} / {{ tasks.total }} tasks done</span>
+          <strong>{{ percent() }}%</strong>
+        </div>
+        <mat-progress-bar
+          mode="determinate"
+          [value]="percent()"
+          [attr.aria-label]="project().name + ' task completion'"
+        />
+      } @else {
+        <span>No visible tasks</span>
+      }
+    }
   </div>
-
-  <div class="project-footer">
-    <span class="owner">
-      <span class="avatar">{{ project().owner.charAt(0) }}</span>
-      <span>Lead: {{ project().owner }}</span>
-    </span>
-    <span class="view-link">View details &rarr;</span>
+  <div class="owner">
+    <span class="avatar" aria-hidden="true">{{ project().owner.charAt(0).toUpperCase() }}</span>
+    <span>Lead: {{ project().owner }}</span>
   </div>
-</button>
+</mat-card>

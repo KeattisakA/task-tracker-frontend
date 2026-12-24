@@ -1,23 +1,42 @@
-/* Global Design Tokens & Base Styles */
+@import './material-theme.scss';
+
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: #eef2ff;
-  --danger: #ef4444;
-  --danger-soft: #fef2f2;
+  --primary: #162e6b;
+  --accent: #f7ba18;
+  --topbar: #253746;
+  --text: #263746;
+  --text-muted: #5f6b7a;
+  --bg: #f5f7fa;
+  --surface: #fff;
+  --surface-muted: #eef2f8;
+  --border: #dce3ed;
+  --primary-soft: #e8eefb;
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
-  --header-height: 64px;
-  --sidebar-width: 240px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 2px 5px rgb(22 46 107 / 5%);
+  --shadow-md: 0 12px 34px rgb(22 46 107 / 10%);
+  --header-height: 68px;
+  --sidebar-width: 224px;
+
+  --mat-sys-primary: var(--primary);
+  --mat-sys-on-primary: white;
+  --mat-sys-primary-container: var(--primary-soft);
+  --mat-sys-on-primary-container: var(--primary);
+  --mat-sys-secondary: var(--primary);
+  --mat-sys-secondary-container: var(--primary-soft);
+  --mat-sys-on-secondary-container: var(--primary);
+  --mat-sys-surface: var(--surface);
+  --mat-sys-surface-container: var(--surface);
+  --mat-sys-surface-container-low: var(--bg);
+  --mat-sys-surface-container-high: var(--surface);
+  --mat-sys-surface-container-highest: var(--surface-muted);
+  --mat-sys-on-surface: var(--text);
+  --mat-sys-on-surface-variant: var(--text-muted);
+  --mat-sys-outline-variant: var(--border);
+  --mat-sys-inverse-surface: var(--topbar);
+  --mat-sys-inverse-on-surface: white;
+  --mat-sys-inverse-primary: var(--accent);
 }
 
 *,
@@ -28,20 +47,12 @@
 
 html,
 body {
-  margin: 0;
-  padding: 0;
   height: 100%;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-  background-color: var(--bg);
+  margin: 0;
+  font-family: Prompt, 'Segoe UI', sans-serif;
+  background: var(--bg);
   color: var(--text);
-  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
 }
 
 h1,
@@ -49,4 +60,69 @@ h2,
 h3,
 p {
   margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+::selection {
+  background: #ffe9a8;
+  color: var(--primary);
+}
+:focus-visible {
+  outline: 3px solid #3474be;
+  outline-offset: 3px;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+main h1,
+main h2[mat-card-title] {
+  color: var(--primary);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+main :is(#tasks-title, #projects-title) {
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+main :is(#tasks-title, #projects-title)::before {
+  content: '';
+  width: 5px;
+  height: 0.95em;
+  border-radius: 2px;
+  background: var(--accent);
+}
+main mat-card[appearance='outlined'] {
+  border-radius: var(--radius-md);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+main :is(app-project-card, app-task-card) mat-card {
+  transition:
+    border-color 160ms,
+    box-shadow 160ms,
+    transform 160ms;
+}
+main :is(app-project-card, app-task-card) mat-card:is(:hover, :focus-within) {
+  box-shadow: var(--shadow-md);
+  border-color: #90a5cd;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  main :is(app-project-card, app-task-card) mat-card:hover {
+    transform: translateY(-3px);
+  }
+}
+main :is(app-task-detail, app-project-detail) section > mat-card:first-of-type,
+main .editor-card {
+  border-top: 4px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+main .count {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
 }

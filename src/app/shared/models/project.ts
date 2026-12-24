@@ -4,6 +4,7 @@ export interface Project {
   name: string;
   description: string;
   owner: string;
+  counts?: { total: number; done: number };
   memberCount: number;
   status: 'active' | 'planning' | 'completed';
 }
@@ -15,5 +16,5 @@ export interface CreateProjectPayload {
 
 export interface UpdateProjectPayload {
   name: string;
-  description?: string;
+  description?: string | null;
 }

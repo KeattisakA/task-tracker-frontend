@@ -1,23 +1,17 @@
-<a class="task-card" [routerLink]="['/tasks', task().id]">
-  <div class="task-card-top">
-    <span class="task-id">{{ task().id }}</span>
-    <span class="status-badge" [class]="'status-badge status-' + task().status">
-      {{ task().status }}
-    </span>
-  </div>
-
-  <h2 class="task-title">{{ task().title }}</h2>
-  <p class="task-desc">{{ task().description }}</p>
-
-  <div class="task-meta">
-    <span class="task-project">{{ task().project }}</span>
-  </div>
-
-  <div class="task-footer">
-    <span class="assignee">
-      <span class="avatar">{{ task().assignee.charAt(0) }}</span>
+<a [routerLink]="['/tasks', task().id]">
+  <mat-card appearance="outlined">
+    <div class="meta">
+      <span>#{{ task().id }}</span>
+      <span class="badge" [attr.data-status]="task().status">{{ task().status }}</span>
+    </div>
+    <h2 mat-card-title>{{ task().title }}</h2>
+    @if (task().description) {
+      <p>{{ task().description }}</p>
+    }
+    <span class="project">{{ task().project }}</span>
+    <div class="footer">
       <span>{{ task().assignee }}</span>
-    </span>
-    <span class="due-date">Due {{ task().dueDate }}</span>
-  </div>
+      <app-task-due-date [task]="task()" />
+    </div>
+  </mat-card>
 </a>

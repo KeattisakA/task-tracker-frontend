@@ -1,145 +1,206 @@
+import { TaskDueDate } from '../task-due-date';
+import { ErrorState } from '../../../shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
-import { EMPTY, catchError, finalize, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, finalize, startWith, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TaskStatus } from '../../../shared/models/task';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { TaskStore } from '../task.store';
 
 @Component({
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [
+    TaskDueDate,
+    ErrorState,
+    RouterLink,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatSelectModule,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-task-detail',
-  styleUrl: './task-detail.css',
+  styleUrls: ['./task-detail.css', '../task-status.css'],
   templateUrl: './task-detail.html',
 })
-export class TaskDetail implements OnInit {
+export class TaskDetail {
   private readonly store = inject(TaskStore);
   private readonly auth = inject(AuthService);
-  private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly refresh = new Subject<void>();
 
-  id = input.required<string>();
-  task = computed(() => this.store.getById(this.id()));
-  canManageTask = computed(() => {
+  readonly id = input.required<string>();
+  readonly task = computed(() => this.store.getById(this.id()));
+  readonly canManageTask = computed(() => {
     const user = this.auth.user();
-    const current = this.task();
-    return (
-      !!user &&
-      !!current &&
-      (user.role === 'admin' || user.id === current.projectOwnerId)
-    );
+    const task = this.task();
+    return !!user && !!task && (user.role === 'admin' || user.id === task.projectOwnerId);
   });
-  assignableUsers = computed(() => {
-    const currentAssigneeId = this.task()?.assigneeId;
-    return this.store
-      .users()
-      .filter((u) => u.role !== 'admin' && u.id !== currentAssigneeId);
+  readonly canChangeStatus = computed(() => {
+    const user = this.auth.user();
+    return this.canManageTask() || (!!user && user.id === this.task()?.assigneeId);
   });
-  error = this.store.error;
-
+  readonly assignableUsers = computed(() =>
+    this.store.users().filter((u) => u.role !== 'admin' && u.id !== this.task()?.assigneeId),
+  );
+  readonly usersLoading = this.store.usersLoading;
+  readonly usersFailed = this.store.usersFailed;
+  readonly statuses = ['todo', 'doing', 'done'] as const;
   readonly loading = signal(true);
   readonly loadError = signal<HttpErrorResponse | null>(null);
-  readonly assigning = signal(false);
-  readonly deleting = signal(false);
+  readonly pending = signal<'assign' | 'delete' | 'status' | null>(null);
   readonly actionError = signal<string | null>(null);
-  readonly assignSuccess = signal<string | null>(null);
-  readonly assignError = signal<string | null>(null);
-
-  readonly assignForm = this.fb.group({
-    assignee_id: ['', [Validators.required]],
+  readonly assignForm = inject(NonNullableFormBuilder).group({
+    assignee_id: ['', Validators.required],
   });
 
   constructor() {
     toObservable(this.id)
       .pipe(
-        switchMap((id) => {
-          this.loading.set(true);
-          this.loadError.set(null);
-
-          return this.store.loadTaskById(id).pipe(
-            catchError((error: HttpErrorResponse) => {
-              this.loadError.set(error);
-              return EMPTY;
+        switchMap((id) =>
+          this.refresh.pipe(
+            startWith(undefined),
+            switchMap(() => {
+              this.loading.set(true);
+              this.loadError.set(null);
+              this.actionError.set(null);
+              this.assignForm.reset();
+              return this.store.loadTaskById(id).pipe(
+                catchError((error: HttpErrorResponse) => {
+                  this.loadError.set(error);
+                  return EMPTY;
+                }),
+                finalize(() => this.loading.set(false)),
+              );
             }),
-            finalize(() => this.loading.set(false)),
-          );
-        }),
+          ),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe();
+
+    effect(() => {
+      if (!this.loading() && !this.loadError() && this.canManageTask()) {
+        untracked(() => {
+          if (!this.store.users().length) this.store.loadUsers();
+        });
+      }
+    });
   }
 
-  ngOnInit(): void {
-    if (this.store.users().length === 0) {
-      this.store.loadUsers();
-    }
+  retry(): void {
+    this.refresh.next();
+  }
+  retryUsers(): void {
+    this.store.loadUsers();
   }
 
   changeStatus(status: TaskStatus): void {
-    this.store.updateStatus(this.id(), status);
+    if (this.pending() || !this.canChangeStatus() || status === this.task()?.status) return;
+    const id = this.id();
+    this.pending.set('status');
+    this.actionError.set(null);
+    this.store
+      .updateStatus(id, status)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.pending.set(null)),
+      )
+      .subscribe({
+        error: (err: HttpErrorResponse) => {
+          if (id === this.id())
+            this.actionError.set(err.error?.message ?? 'Failed to change status.');
+        },
+      });
   }
 
   onAssign(): void {
+    if (this.pending() || !this.canManageTask()) return;
     if (this.assignForm.invalid) {
       this.assignForm.markAllAsTouched();
       return;
     }
-
-    this.assigning.set(true);
+    const id = this.id();
+    this.pending.set('assign');
     this.actionError.set(null);
-    this.assignSuccess.set(null);
-    this.assignError.set(null);
-
-    const assigneeId = Number(this.assignForm.getRawValue().assignee_id);
+    const control = this.assignForm.controls.assignee_id;
     this.store
-      .assignTask(this.id(), assigneeId)
-      .pipe(finalize(() => this.assigning.set(false)))
+      .assignTask(id, Number(control.value))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.pending.set(null)),
+      )
       .subscribe({
-        next: (updated) => {
-          this.assignForm.reset({ assignee_id: '' });
-          this.assignSuccess.set(`Assign งานให้ ${updated.assignee} สำเร็จแล้ว`);
+        next: () => {
+          if (id === this.id()) this.assignForm.reset();
         },
         error: (err: HttpErrorResponse) => {
-          if (err.status === 422 && err.error?.errors) {
-            const errors = err.error.errors as Record<string, string[]>;
-            for (const [field, messages] of Object.entries(errors)) {
-              this.assignForm.get(field)?.setErrors({ server: messages[0] });
-            }
-          } else {
-            this.assignError.set(
-              err.error?.message ??
-                'Assign งานไม่สำเร็จ (ไม่มีสิทธิ์หรือเกิดข้อผิดพลาด)',
-            );
-          }
+          if (id !== this.id()) return;
+          const message = err.error?.errors?.assignee_id?.[0];
+          if (err.status === 422 && message) control.setErrors({ server: message });
+          else this.actionError.set(err.error?.message ?? 'Failed to assign this task.');
         },
       });
   }
 
   onDelete(): void {
-    if (!confirm('Are you sure you want to delete this task?')) {
-      return;
-    }
-
-    this.deleting.set(true);
-    this.actionError.set(null);
-
-    this.store
-      .deleteTask(this.id())
-      .pipe(finalize(() => this.deleting.set(false)))
+    const task = this.task();
+    if (!task || this.pending() || !this.canManageTask()) return;
+    this.dialog
+      .open(ConfirmDialog, {
+        width: '420px',
+        data: {
+          title: 'Delete task?',
+          message: 'Delete "' + task.title + '"? This action cannot be undone.',
+          confirmLabel: 'Delete Task',
+        },
+      })
+      .afterClosed()
+      .pipe(
+        switchMap((confirmed) => {
+          if (
+            confirmed !== true ||
+            task.id !== this.id() ||
+            !this.canManageTask() ||
+            this.pending()
+          )
+            return EMPTY;
+          this.pending.set('delete');
+          this.actionError.set(null);
+          return this.store.deleteTask(task.id).pipe(finalize(() => this.pending.set(null)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => {
-          this.router.navigate(['/tasks']);
+          if (task.id === this.id()) void this.router.navigate(['/tasks']);
         },
         error: (err: HttpErrorResponse) => {
-          this.actionError.set(
-            err.error?.message ?? 'You are not allowed to delete this task.',
-          );
+          if (task.id === this.id())
+            this.actionError.set(err.error?.message ?? 'Failed to delete this task.');
         },
       });
   }

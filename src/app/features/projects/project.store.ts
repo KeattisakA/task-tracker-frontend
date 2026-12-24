@@ -1,3 +1,4 @@
+import { TaskProgress } from '../tasks/task-progress';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
@@ -11,6 +12,8 @@ import {
 
 interface ApiProject {
   id: number | string;
+  tasks_count?: number;
+  done_tasks_count?: number;
   owner_id?: number | null;
   name: string;
   description?: string | null;
@@ -24,6 +27,7 @@ interface ProjectPage {
 
 @Injectable({ providedIn: 'root' })
 export class ProjectStore {
+  private readonly progress = inject(TaskProgress);
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly projectsUrl = `${environment.apiUrl}/projects`;
@@ -56,8 +60,7 @@ export class ProjectStore {
     this._loading.set(true);
     this._error.set(null);
 
-    this.fetchProjectPage()
-      .pipe(map((res) => res.data.map((raw) => this.mapProject(raw))))
+    this.listProjectOptions()
       .subscribe({
         next: (projects) => {
           this._projects.set(projects);
@@ -92,7 +95,7 @@ export class ProjectStore {
 
   createProject(payload: CreateProjectPayload): Observable<Project> {
     return this.http.post<ApiProject>(this.projectsUrl, payload).pipe(
-      map((raw) => this.mapProject(raw)),
+      map((raw) => ({ ...this.mapProject(raw), counts: { total: 0, done: 0 } })),
       tap((created) => {
         this._projects.update((list) => [created, ...list]);
       }),
@@ -104,7 +107,7 @@ export class ProjectStore {
       map((raw) => this.mapProject(raw)),
       tap((updated) => {
         this._projects.update((list) =>
-          list.map((p) => (p.id === id ? updated : p)),
+          list.map((p) => (p.id === id ? { ...updated, counts: p.counts } : p)),
         );
       }),
     );
@@ -113,6 +116,7 @@ export class ProjectStore {
   deleteProject(id: string): Observable<unknown> {
     return this.http.delete(`${this.projectsUrl}/${id}`).pipe(
       tap(() => {
+        this.progress.refresh();
         this._projects.update((list) => list.filter((p) => p.id !== id));
       }),
     );
@@ -131,6 +135,9 @@ export class ProjectStore {
       name: raw.name,
       description: raw.description ?? '',
       owner: raw.owner?.name ?? 'Unassigned',
+      counts: raw.tasks_count != null && raw.done_tasks_count != null
+        ? { total: raw.tasks_count, done: raw.done_tasks_count }
+        : undefined,
       memberCount: 1,
       status: 'active',
     };

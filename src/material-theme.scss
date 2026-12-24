@@ -1,0 +1,49 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$blue-palette,
+        tertiary: mat.$yellow-palette,
+      ),
+      typography: (
+        plain-family: 'Prompt, Segoe UI, sans-serif',
+        brand-family: 'Prompt, Segoe UI, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 8px,
+      outlined-container-shape: 8px,
+      text-container-shape: 8px,
+      filled-container-color: var(--accent),
+      filled-label-text-color: var(--primary),
+      filled-state-layer-color: var(--primary),
+      outlined-outline-color: #b8c5d7,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 8px,
+      outlined-outline-color: #94a2b3,
+      outlined-hover-outline-color: var(--primary),
+    )
+  );
+  @include mat.progress-bar-overrides(
+    (
+      track-height: 6px,
+      active-indicator-height: 6px,
+      track-shape: 3px,
+      track-color: #e5ebf3,
+    )
+  );
+}
+
+body {
+  color-scheme: light;
+  font: var(--mat-sys-body-medium);
+}

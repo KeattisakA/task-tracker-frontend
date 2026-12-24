@@ -1,6 +1,11 @@
 <section class="not-found-wrapper">
   <div class="not-found-card">
+    <div><mat-icon fontSet="material-symbols-outlined">explore_off</mat-icon></div>
     <span class="error-code">404</span>
     <h1 class="error-title">Page Not Found</h1>
+    <p class="error-message">Check the address or use the link below.</p>
+    <a matButton="filled" [routerLink]="signedIn() ? '/tasks' : '/login'">
+      {{ signedIn() ? 'Back to Tasks' : 'Go to Login' }}
+    </a>
   </div>
 </section>

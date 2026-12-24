@@ -1,6 +1,16 @@
+import { TaskDueDate } from '../task-due-date';
+import { EmptyState, ErrorState } from '../../../shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, isDevMode, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { ChangeDetectionStrategy, Component, inject, isDevMode, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
@@ -21,15 +31,37 @@ import { TaskCard } from '../task-card/task-card';
 import { TaskStore } from '../task.store';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, TaskCard],
+  imports: [
+    TaskDueDate,
+    EmptyState,
+    ErrorState,
+    ReactiveFormsModule,
+    RouterLink,
+    TaskCard,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatPaginatorModule,
+    MatSelectModule,
+    MatTableModule,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-task-list',
-  styleUrl: './task-list.css',
+  styleUrls: ['./task-list.css', '../task-status.css'],
   templateUrl: './task-list.html',
 })
 export class TaskList {
   private readonly store = inject(TaskStore);
   private readonly pageRequests = new Subject<number>();
   private requestedPage = 1;
+  readonly columns = ['title', 'project', 'status', 'assignee', 'dueDate', 'actions'];
+  readonly isDesktop = toSignal(
+    inject(BreakpointObserver)
+      .observe('(min-width: 1024px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
 
   readonly search = new FormControl('', { nonNullable: true });
   readonly status = new FormControl<TaskStatus | ''>('', { nonNullable: true });
@@ -46,7 +78,7 @@ export class TaskList {
         }
       }),
       map((term) => term.trim()),
-      debounceTime(1000),
+      debounceTime(300),
       startWith(this.search.value),
       distinctUntilChanged(),
       tap((search) => {
@@ -89,7 +121,9 @@ export class TaskList {
               return this.store.listTasks(page, search, status).pipe(
                 catchError((err: HttpErrorResponse) => {
                   if (trace) {
-                    console.log(`[Tasks] Request failed · page=${page} · HTTP status=${err.status}`);
+                    console.log(
+                      `[Tasks] Request failed · page=${page} · HTTP status=${err.status}`,
+                    );
                   }
                   this.error.set(err.error?.message ?? 'Failed to load tasks.');
                   return EMPTY;

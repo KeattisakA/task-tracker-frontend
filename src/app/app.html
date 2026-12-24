@@ -1,2 +1,6 @@
-
-<router-outlet/>
+@if (busy()) {
+  <div class="activity">
+    <mat-spinner [diameter]="26" [strokeWidth]="3" aria-label="Request in progress" />
+  </div>
+}
+<router-outlet />

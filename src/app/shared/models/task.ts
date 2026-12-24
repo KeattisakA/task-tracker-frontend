@@ -17,6 +17,7 @@ export interface TaskPage {
   data: Task[];
   meta: {
     current_page: number;
+    per_page?: number;
     last_page: number;
     total: number;
   };
@@ -32,6 +33,7 @@ export interface CreateTaskPayload {
 }
 
 export interface UpdateTaskPayload {
+  due_date?: string | null;
   project_id?: number;
   title?: string;
   description?: string | null;

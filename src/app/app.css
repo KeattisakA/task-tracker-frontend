@@ -1,0 +1,11 @@
+.activity {
+  position: fixed;
+  z-index: 1001;
+  top: calc(var(--header-height) + 8px);
+  right: 12px;
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
