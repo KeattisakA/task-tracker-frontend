@@ -18,8 +18,12 @@
     </a>
     @if (isAuthenticated()) {
       @if (doneCount() === null) {
-        <button matIconButton type="button" aria-label="Retry loading completed task count"
-          (click)="progress.refresh()">
+        <button
+          matIconButton
+          type="button"
+          aria-label="Retry loading completed task count"
+          (click)="progress.refresh()"
+        >
           <mat-icon fontSet="material-symbols-outlined">refresh</mat-icon>
         </button>
       } @else {

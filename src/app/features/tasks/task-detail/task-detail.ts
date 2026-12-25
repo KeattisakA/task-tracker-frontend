@@ -1,5 +1,5 @@
 import { TaskDueDate } from '../task-due-date';
-import { ErrorState } from '../../../shared/ui/states';
+import { ErrorState } from '@shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,9 +22,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, finalize, startWith, switchMap } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { TaskStatus } from '../../../shared/models/task';
-import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
+import { AuthService } from '@core/auth/auth.service';
+import { TaskStatus } from '@shared/models/task';
+import { ConfirmDialog } from '@shared/ui/confirm-dialog/confirm-dialog';
 import { TaskStore } from '../task.store';
 
 @Component({

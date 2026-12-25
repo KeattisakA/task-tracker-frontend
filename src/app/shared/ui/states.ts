@@ -10,12 +10,17 @@ import { MatIconModule } from '@angular/material/icon';
     <div class="empty" role="status">
       <mat-icon fontSet="material-symbols-outlined">{{ icon() }}</mat-icon>
       <h2>{{ title() }}</h2>
-      @if (message()) { <p>{{ message() }}</p> }
+      @if (message()) {
+        <p>{{ message() }}</p>
+      }
       <ng-content />
     </div>
   `,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host {
+      display: block;
+      min-width: 0;
+    }
     .empty {
       display: grid;
       justify-items: center;
@@ -27,9 +32,15 @@ import { MatIconModule } from '@angular/material/icon';
       border-radius: var(--radius-md);
       overflow-wrap: anywhere;
     }
-    h2 { font: var(--mat-sys-title-medium); }
-    p { color: var(--text-muted); }
-    mat-icon { color: var(--primary); }
+    h2 {
+      font: var(--mat-sys-title-medium);
+    }
+    p {
+      color: var(--text-muted);
+    }
+    mat-icon {
+      color: var(--primary);
+    }
   `,
 })
 export class EmptyState {
@@ -45,8 +56,12 @@ export class EmptyState {
   template: `
     <div class="alert" role="alert">
       <div>
-        @if (title()) { <h1>{{ title() }}</h1> }
-        @if (message()) { <p>{{ message() }}</p> }
+        @if (title()) {
+          <h1>{{ title() }}</h1>
+        }
+        @if (message()) {
+          <p>{{ message() }}</p>
+        }
       </div>
       @if (retryable()) {
         <button matButton="text" type="button" (click)="retry.emit()">Retry</button>
@@ -54,7 +69,10 @@ export class EmptyState {
     </div>
   `,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host {
+      display: block;
+      min-width: 0;
+    }
     .alert {
       display: flex;
       flex-wrap: wrap;
@@ -67,7 +85,9 @@ export class EmptyState {
       color: var(--mat-sys-on-error-container);
       overflow-wrap: anywhere;
     }
-    h1 { font: var(--mat-sys-title-large); }
+    h1 {
+      font: var(--mat-sys-title-large);
+    }
   `,
 })
 export class ErrorState {

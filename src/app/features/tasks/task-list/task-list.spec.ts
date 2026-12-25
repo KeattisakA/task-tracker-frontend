@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '@core/auth/auth.service';
 import { TaskList } from './task-list';
 
 describe('TaskList', () => {
@@ -40,7 +40,7 @@ describe('TaskList', () => {
 
   it('debounces search, ignores duplicates, and cancels an older request', () => {
     vi.useFakeTimers();
-    const logs = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const logs = vi.spyOn(console, 'log').mockReturnValue(undefined);
     http.expectOne('/api/tasks').flush({
       data: [],
       meta: { current_page: 1, last_page: 1, total: 0 },
@@ -73,7 +73,7 @@ describe('TaskList', () => {
   });
 
   it('takes the next page from meta and resets to page one when status changes', () => {
-    const logs = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const logs = vi.spyOn(console, 'log').mockReturnValue(undefined);
     http.expectOne('/api/tasks').flush({
       data: [{ id: 1, title: 'Page one', status: 'todo' }],
       meta: { current_page: 1, last_page: 2, total: 21 },
@@ -82,7 +82,7 @@ describe('TaskList', () => {
     const pagingButtons = fixture.nativeElement.querySelectorAll('mat-paginator button');
     expect(pagingButtons[0].getAttribute('aria-disabled')).toBe('true');
     pagingButtons[0].click();
-    http.expectNone(req => req.url === '/api/tasks');
+    http.expectNone((req) => req.url === '/api/tasks');
     pagingButtons[1].click();
     expect(logs).toHaveBeenCalledWith(
       '[Tasks] Page requested · current_page=1 · last_page=2 · total=21 · targetPage=2',
@@ -97,7 +97,7 @@ describe('TaskList', () => {
     const next = fixture.nativeElement.querySelectorAll('mat-paginator button')[1];
     expect(next.getAttribute('aria-disabled')).toBe('true');
     next.click();
-    http.expectNone(req => req.url === '/api/tasks');
+    http.expectNone((req) => req.url === '/api/tasks');
     expect(logs).toHaveBeenCalledWith(
       '[Tasks][HTTP] Response mapped · page=2/2 · rows=1 · total=21\n' +
         '  #21 · title="Page two" · status=done',

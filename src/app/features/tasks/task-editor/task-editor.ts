@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState } from '../../../shared/ui/states';
+import { EmptyState, ErrorState } from '@shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -13,10 +13,10 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { Project } from '../../../shared/models/project';
-import { Task } from '../../../shared/models/task';
-import { ProjectStore } from '../../projects/project.store';
+import { AuthService } from '@core/auth/auth.service';
+import { Project } from '@shared/models/project';
+import { Task } from '@shared/models/task';
+import { ProjectStore } from '@features/projects/project.store';
 import { TaskForm } from '../task-form/task-form';
 import { TaskStore } from '../task.store';
 
@@ -87,18 +87,24 @@ export class TaskEditor {
     };
     const finish = () => this.loading.set(false);
     if (id) {
-      return this.taskStore.loadTaskById(id).pipe(finalize(finish)).subscribe({
-        next: (task) => this.task.set(task),
-        error: onError,
-      });
+      return this.taskStore
+        .loadTaskById(id)
+        .pipe(finalize(finish))
+        .subscribe({
+          next: (task) => this.task.set(task),
+          error: onError,
+        });
     }
     if (!this.taskStore.users().length && !this.taskStore.usersFailed()) {
       this.taskStore.loadUsers();
     }
-    return this.projectStore.listProjectOptions().pipe(finalize(finish)).subscribe({
-      next: (projects) => this.projects.set(projects),
-      error: onError,
-    });
+    return this.projectStore
+      .listProjectOptions()
+      .pipe(finalize(finish))
+      .subscribe({
+        next: (projects) => this.projects.set(projects),
+        error: onError,
+      });
   }
 
   backToTasks(): void {

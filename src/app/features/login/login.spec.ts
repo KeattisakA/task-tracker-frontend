@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { AuthService, LoginResponse } from '../../core/auth/auth.service';
+import { AuthService, LoginResponse } from '@core/auth/auth.service';
 import { Login } from './login';
 
 describe('Login', () => {

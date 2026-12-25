@@ -1,5 +1,5 @@
 import { TaskDueDate } from '../task-due-date';
-import { ErrorState } from '../../../shared/ui/states';
+import { ErrorState } from '@shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
 import { formatDate } from '@angular/common';
 import {
@@ -22,15 +22,19 @@ import {
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { StrictDateAdapter } from './strict-date-adapter';
-import { DateAdapter, MAT_NATIVE_DATE_FORMATS, provideNativeDateAdapter } from '@angular/material/core';
+import {
+  DateAdapter,
+  MAT_NATIVE_DATE_FORMATS,
+  provideNativeDateAdapter,
+} from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
-import { AuthUser } from '../../../core/auth/auth.service';
-import { Project } from '../../../shared/models/project';
-import { Task, TaskStatus } from '../../../shared/models/task';
+import { AuthUser } from '@core/auth/auth.service';
+import { Project } from '@shared/models/project';
+import { Task, TaskStatus } from '@shared/models/task';
 import { TaskStore } from '../task.store';
 
 @Component({

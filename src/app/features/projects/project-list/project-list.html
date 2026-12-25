@@ -60,15 +60,15 @@
   } @else if (storeError(); as err) {
     <app-error-state [message]="err" [retryable]="true" (retry)="reload()" />
   } @else if (!projects().length) {
-    <app-empty-state icon="folder_open" title="No projects yet"
-      message="Use New Project to create your first project." />
+    <app-empty-state
+      icon="folder_open"
+      title="No projects yet"
+      message="Use New Project to create your first project."
+    />
   } @else {
     <div class="project-grid">
       @for (project of projects(); track project.id) {
-        <app-project-card
-          [project]="project"
-          [counts]="project.counts ?? null"
-        />
+        <app-project-card [project]="project" [counts]="project.counts ?? null" />
       }
     </div>
   }

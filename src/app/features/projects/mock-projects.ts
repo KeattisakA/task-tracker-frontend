@@ -1,4 +1,4 @@
-import { Project } from '../../shared/models/project';
+import { Project } from '@shared/models/project';
 
 export const MOCK_PROJECTS: Project[] = [
   {
@@ -22,8 +22,7 @@ export const MOCK_PROJECTS: Project[] = [
   {
     id: 'p3',
     name: 'Workspace Hub',
-    description:
-      'Centralize project overview, team progress tracking, and workspace navigation.',
+    description: 'Centralize project overview, team progress tracking, and workspace navigation.',
     owner: 'Dana',
     memberCount: 5,
     status: 'planning',

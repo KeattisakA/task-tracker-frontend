@@ -3,7 +3,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { Project } from '../../../shared/models/project';
+import { Project } from '@shared/models/project';
 
 export interface TaskCounts {
   total: number;

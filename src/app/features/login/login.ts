@@ -1,18 +1,14 @@
-import { ErrorState } from '../../shared/ui/states';
+import { ErrorState } from '@shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import {
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from '../../core/auth/auth.service';
+import { AuthService } from '@core/auth/auth.service';
 
 @Component({
   imports: [
@@ -24,6 +20,7 @@ import { AuthService } from '../../core/auth/auth.service';
     MatButtonModule,
   ],
   selector: 'app-login',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.css',
   templateUrl: './login.html',
 })
@@ -65,8 +62,7 @@ export class Login {
             }
           } else {
             this.errorMessage.set(
-              err.error?.message ??
-                'Login failed. Please check your credentials.',
+              err.error?.message ?? 'Login failed. Please check your credentials.',
             );
           }
         },

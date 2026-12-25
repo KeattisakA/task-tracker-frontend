@@ -9,7 +9,12 @@ describe('TaskForm with an existing project', () => {
     const createTask = vi.fn(() => NEVER);
     TestBed.configureTestingModule({
       imports: [TaskForm],
-      providers: [{ provide: TaskStore, useValue: { createTask, usersLoading: signal(false), usersFailed: signal(false) } }],
+      providers: [
+        {
+          provide: TaskStore,
+          useValue: { createTask, usersLoading: signal(false), usersFailed: signal(false) },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(TaskForm);
     fixture.componentRef.setInput('projectId', 24);

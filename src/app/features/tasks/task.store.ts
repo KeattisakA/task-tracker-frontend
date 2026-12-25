@@ -2,15 +2,15 @@ import { TaskProgress } from './task-progress';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
 import { EMPTY, Observable, expand, finalize, map, reduce, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { AuthService, AuthUser } from '../../core/auth/auth.service';
+import { environment } from '@env/environment';
+import { AuthService, AuthUser } from '@core/auth/auth.service';
 import {
   CreateTaskPayload,
   Task,
   TaskPage,
   TaskStatus,
   UpdateTaskPayload,
-} from '../../shared/models/task';
+} from '@shared/models/task';
 
 interface ApiTask {
   id: number | string;
@@ -85,23 +85,28 @@ export class TaskStore {
       console.log(`[Tasks][HTTP] GET prepared · GET ${url}`);
     }
 
-    return this.http.get<{ data: ApiTask[]; meta: TaskPage['meta'] }>(this.tasksUrl, { params }).pipe(
-      map(({ data, meta }) => ({ data: data.map((raw) => this.mapTask(raw)), meta })),
-      tap(({ data, meta }) => {
-        if (traceList) {
-          const tasks = data.map(
-            ({ id, title, status }) => `  #${id} · title=${JSON.stringify(title)} · status=${status}`,
-          );
-          console.log([
-            `[Tasks][HTTP] Response mapped · page=${meta?.current_page ?? '?'}/${meta?.last_page ?? '?'} · rows=${data.length} · total=${meta?.total ?? '?'}`,
-            ...tasks,
-          ].join('\n'));
-        }
-        if (page === 1 && !search && !status && !projectId) {
-          this._tasks.set(Object.fromEntries(data.map((task) => [task.id, task])));
-        }
-      }),
-    );
+    return this.http
+      .get<{ data: ApiTask[]; meta: TaskPage['meta'] }>(this.tasksUrl, { params })
+      .pipe(
+        map(({ data, meta }) => ({ data: data.map((raw) => this.mapTask(raw)), meta })),
+        tap(({ data, meta }) => {
+          if (traceList) {
+            const tasks = data.map(
+              ({ id, title, status }) =>
+                `  #${id} · title=${JSON.stringify(title)} · status=${status}`,
+            );
+            console.log(
+              [
+                `[Tasks][HTTP] Response mapped · page=${meta?.current_page ?? '?'}/${meta?.last_page ?? '?'} · rows=${data.length} · total=${meta?.total ?? '?'}`,
+                ...tasks,
+              ].join('\n'),
+            );
+          }
+          if (page === 1 && !search && !status && !projectId) {
+            this._tasks.set(Object.fromEntries(data.map((task) => [task.id, task])));
+          }
+        }),
+      );
   }
 
   listProjectTasks(projectId: string): Observable<Task[]> {
@@ -121,7 +126,10 @@ export class TaskStore {
     this.usersFailed.set(false);
     this.http
       .get<{ data: AuthUser[] }>(`${environment.apiUrl}/users`)
-      .pipe(map((res) => res.data), finalize(() => this.usersLoading.set(false)))
+      .pipe(
+        map((res) => res.data),
+        finalize(() => this.usersLoading.set(false)),
+      )
       .subscribe({
         next: (users) => this._users.set(users),
         error: () => this.usersFailed.set(true),
@@ -179,17 +187,21 @@ export class TaskStore {
     return this.http.delete(`${this.tasksUrl}/${id}`).pipe(
       tap(() => {
         this.progress.refresh();
-        this._tasks.update(({ [id]: _, ...rest }) => rest);
+        this._tasks.update((tasks) => {
+          const updated = { ...tasks };
+          delete updated[id];
+          return updated;
+        });
       }),
     );
   }
 
   updateStatus(id: string, status: TaskStatus): Observable<Task> {
     return this.http.patch<{ data: ApiTask }>(`${this.tasksUrl}/${id}/status`, { status }).pipe(
-      map(({data}) => this.mapTask(data)),
-      tap(updated => {
+      map(({ data }) => this.mapTask(data)),
+      tap((updated) => {
         this.progress.refresh();
-        this._tasks.update(tasks => ({
+        this._tasks.update((tasks) => ({
           ...tasks,
           [id]: tasks[id] ? { ...tasks[id], status: updated.status } : updated,
         }));
@@ -207,9 +219,7 @@ export class TaskStore {
       status: raw.status,
       assignee: raw.assignee?.name ?? 'Unassigned',
       dueDate: raw.due_date ?? '-',
-      project:
-        raw.project?.name ??
-        (raw.project_id ? `Project #${raw.project_id}` : 'General'),
+      project: raw.project?.name ?? (raw.project_id ? `Project #${raw.project_id}` : 'General'),
     };
   }
 }

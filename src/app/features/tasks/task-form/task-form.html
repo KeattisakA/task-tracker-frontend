@@ -61,7 +61,9 @@
         <mat-hint><app-task-due-date [task]="preview" [compact]="true" /></mat-hint>
       }
       @if (form.controls.due_date.hasError('matDatepickerParse')) {
-        <mat-error>Enter a valid date in MM/DD/YYYY format or choose one from the calendar.</mat-error>
+        <mat-error
+          >Enter a valid date in MM/DD/YYYY format or choose one from the calendar.</mat-error
+        >
       } @else if (form.controls.due_date.hasError('matDatepickerFilter')) {
         <mat-error>Due date must be today or later.</mat-error>
       } @else if (form.controls.due_date.errors?.['server']; as msg) {
@@ -73,7 +75,11 @@
       @if (usersLoading()) {
         <p role="status">Loading users...</p>
       } @else if (usersFailed()) {
-        <app-error-state message="Failed to load users." [retryable]="true" (retry)="retryUsers()" />
+        <app-error-state
+          message="Failed to load users."
+          [retryable]="true"
+          (retry)="retryUsers()"
+        />
       } @else {
         <mat-form-field
           appearance="outline"

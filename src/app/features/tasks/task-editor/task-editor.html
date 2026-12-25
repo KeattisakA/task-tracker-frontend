@@ -7,15 +7,21 @@
     } @else if (loadError(); as error) {
       <app-error-state [message]="error" [retryable]="retryable()" (retry)="retry()" />
     } @else if (profileState() === 'failed') {
-      <app-error-state message="Could not load your account details. Please try again."
-        [retryable]="true" (retry)="retryProfile()" />
+      <app-error-state
+        message="Could not load your account details. Please try again."
+        [retryable]="true"
+        (retry)="retryProfile()"
+      />
     } @else if (profileState() !== 'ready' || !user()) {
       <p role="status">Waiting for your account details.</p>
     } @else if (id() && !canEdit()) {
       <app-error-state message="You do not have permission to edit this task." />
     } @else if (!id() && allowedProjects().length === 0) {
-      <app-empty-state title="No projects available" icon="folder_open"
-        message="You need a project you can manage before you can create a task.">
+      <app-empty-state
+        title="No projects available"
+        icon="folder_open"
+        message="You need a project you can manage before you can create a task."
+      >
         <a matButton="outlined" routerLink="/projects">Go to Projects</a>
       </app-empty-state>
     } @else {

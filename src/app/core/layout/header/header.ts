@@ -6,8 +6,8 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink } from '@angular/router';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, switchMap } from 'rxjs';
-import { TaskProgress } from '../../../features/tasks/task-progress';
-import { AuthService } from '../../auth/auth.service';
+import { TaskProgress } from '@features/tasks/task-progress';
+import { AuthService } from '@core/auth/auth.service';
 
 @Component({
   imports: [RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule],
@@ -27,7 +27,7 @@ export class Header {
   readonly isAuthenticated = this.auth.isAuthenticated;
   readonly doneCount = toSignal(
     toObservable(this.isAuthenticated).pipe(
-      switchMap((signedIn) => signedIn ? this.progress.doneCount$ : of(undefined)),
+      switchMap((signedIn) => (signedIn ? this.progress.doneCount$ : of(undefined))),
     ),
   );
   readonly user = this.auth.user;

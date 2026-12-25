@@ -2,13 +2,10 @@ import { TaskDueDate } from '../task-due-date';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
-import { Task } from '../../../shared/models/task';
+import { Task } from '@shared/models/task';
 
 @Component({
-  imports: [
-    TaskDueDate,
-    RouterLink, MatCardModule,
-  ],
+  imports: [TaskDueDate, RouterLink, MatCardModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-task-card',
   styleUrls: ['./task-card.css', '../task-status.css'],

@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '@core/auth/auth.service';
 import { TASKS_ROUTES } from '../tasks.routes';
 import { TaskEditor } from './task-editor';
 
@@ -27,7 +27,11 @@ describe('TaskEditor routes', () => {
         provideHttpClientTesting(),
         {
           provide: AuthService,
-          useValue: { user: signal(owner), profileState: signal('ready'), isAuthenticated: signal(true) },
+          useValue: {
+            user: signal(owner),
+            profileState: signal('ready'),
+            isAuthenticated: signal(true),
+          },
         },
       ],
     });
@@ -180,7 +184,8 @@ describe('TaskEditor routes', () => {
   });
 
   it.each(['02/30/2099', '02/29/2099', '04/31/2099', '2099-01-01', '13/10/2099'])(
-    'blocks invalid typed date %s before PUT', async (value) => {
+    'blocks invalid typed date %s before PUT',
+    async (value) => {
       await harness.navigateByUrl('/tasks/7/edit', TaskEditor);
       http.expectOne('/api/tasks/7').flush({ data: task });
       harness.detectChanges();
