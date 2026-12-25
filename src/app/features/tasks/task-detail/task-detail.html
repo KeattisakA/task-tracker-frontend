@@ -7,10 +7,16 @@
   } @else if (loadError(); as failure) {
     @switch (failure.status) {
       @case (403) {
-        <app-error-state title="Access denied" message="You do not have permission to view this task." />
+        <app-error-state
+          title="Access denied"
+          message="You do not have permission to view this task."
+        />
       }
       @case (404) {
-        <app-error-state title="Task Not Found" message='No task found with ID "{{ id() }}".' />
+        <app-error-state
+          title="Task Not Found"
+          message="No task found with ID &quot;{{ id() }}&quot;."
+        />
       }
       @default {
         <app-error-state title="Unable to load task" [retryable]="true" (retry)="retry()" />
@@ -98,7 +104,11 @@
           @if (usersLoading()) {
             <p role="status">Loading users...</p>
           } @else if (usersFailed()) {
-            <app-error-state message="Failed to load users." [retryable]="true" (retry)="retryUsers()" />
+            <app-error-state
+              message="Failed to load users."
+              [retryable]="true"
+              (retry)="retryUsers()"
+            />
           } @else if (assignableUsers().length) {
             <form [formGroup]="assignForm" (ngSubmit)="onAssign()">
               <mat-form-field appearance="outline" subscriptSizing="dynamic">

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { defer, map, repeat, shareReplay, startWith, timer } from 'rxjs';
-import { Task } from '../../shared/models/task';
+import { Task } from '@shared/models/task';
 
 // One timer shared by all visible dates, recalculated at each local midnight.
 const today$ = defer(() => {
@@ -32,7 +32,10 @@ const today$ = defer(() => {
     }
   `,
   styles: `
-    :host { display: inline-block; max-width: 100%; }
+    :host {
+      display: inline-block;
+      max-width: 100%;
+    }
     span {
       display: inline-flex;
       flex-wrap: wrap;
@@ -46,13 +49,33 @@ const today$ = defer(() => {
       font: var(--mat-sys-label-medium);
       overflow-wrap: anywhere;
     }
-    time { font: var(--mat-sys-label-large); font-variant-numeric: tabular-nums; }
-    strong { font-weight: 600; }
-    [data-due="overdue"] { color: #991b1b; background: #fee2e2; }
-    [data-due="today"] { color: #9a3412; background: #ffedd5; }
-    [data-due="soon"] { color: #765000; background: #fff2c7; }
-    [data-due="done"] { color: #166534; background: #dcfce7; }
-    [data-due="none"] { color: #475569; background: #eef2f7; }
+    time {
+      font: var(--mat-sys-label-large);
+      font-variant-numeric: tabular-nums;
+    }
+    strong {
+      font-weight: 600;
+    }
+    [data-due='overdue'] {
+      color: #991b1b;
+      background: #fee2e2;
+    }
+    [data-due='today'] {
+      color: #9a3412;
+      background: #ffedd5;
+    }
+    [data-due='soon'] {
+      color: #765000;
+      background: #fff2c7;
+    }
+    [data-due='done'] {
+      color: #166534;
+      background: #dcfce7;
+    }
+    [data-due='none'] {
+      color: #475569;
+      background: #eef2f7;
+    }
   `,
 })
 export class TaskDueDate {

@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState } from '../../../shared/ui/states';
+import { EmptyState, ErrorState } from '@shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -20,13 +20,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, finalize, startWith, switchMap } from 'rxjs';
-import { AuthService } from '../../../core/auth/auth.service';
-import { Project } from '../../../shared/models/project';
-import { Task } from '../../../shared/models/task';
-import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
-import { TaskCard } from '../../tasks/task-card/task-card';
-import { TaskForm } from '../../tasks/task-form/task-form';
-import { TaskStore } from '../../tasks/task.store';
+import { AuthService } from '@core/auth/auth.service';
+import { Project } from '@shared/models/project';
+import { Task } from '@shared/models/task';
+import { ConfirmDialog } from '@shared/ui/confirm-dialog/confirm-dialog';
+import { TaskCard } from '@features/tasks/task-card/task-card';
+import { TaskForm } from '@features/tasks/task-form/task-form';
+import { TaskStore } from '@features/tasks/task.store';
 import { ProjectStore } from '../project.store';
 
 @Component({

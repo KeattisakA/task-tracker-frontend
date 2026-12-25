@@ -3,11 +3,17 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService } from '@core/auth/auth.service';
 import { ProjectList } from './project-list';
 
 describe('ProjectList', () => {
-  const first = { id: 1, name: 'Website', tasks_count: 2, done_tasks_count: 1, owner: { name: 'Ada' } };
+  const first = {
+    id: 1,
+    name: 'Website',
+    tasks_count: 2,
+    done_tasks_count: 1,
+    owner: { name: 'Ada' },
+  };
   const second = { ...first, id: 2, tasks_count: 1, done_tasks_count: 0 };
   const page = (data: unknown[], current_page = 1, last_page = 1) => ({
     data,
@@ -52,7 +58,9 @@ describe('ProjectList', () => {
     http.expectOne('/api/projects').flush({}, { status: 500, statusText: 'Error' });
     fixture.detectChanges();
     root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
-    http.expectOne('/api/projects').flush(page([{ ...first, tasks_count: 0, done_tasks_count: 0 }]));
+    http
+      .expectOne('/api/projects')
+      .flush(page([{ ...first, tasks_count: 0, done_tasks_count: 0 }]));
     fixture.detectChanges();
     expect(root.textContent).toContain('No visible tasks');
   });

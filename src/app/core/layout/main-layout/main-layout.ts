@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
-import { AuthService } from '../../auth/auth.service';
+import { AuthService } from '@core/auth/auth.service';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 

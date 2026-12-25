@@ -5,8 +5,8 @@ import { MatSidenav } from '@angular/material/sidenav';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { TaskProgress } from '../../../features/tasks/task-progress';
-import { AuthService } from '../../auth/auth.service';
+import { TaskProgress } from '@features/tasks/task-progress';
+import { AuthService } from '@core/auth/auth.service';
 import { MainLayout } from './main-layout';
 
 describe('MainLayout', () => {

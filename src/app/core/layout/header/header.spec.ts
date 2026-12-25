@@ -2,8 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { TaskProgress } from '../../../features/tasks/task-progress';
-import { AuthService } from '../../auth/auth.service';
+import { TaskProgress } from '@features/tasks/task-progress';
+import { AuthService } from '@core/auth/auth.service';
 import { Header } from './header';
 
 describe('Header', () => {

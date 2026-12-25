@@ -1,14 +1,10 @@
-import { TaskProgress } from '../tasks/task-progress';
+import { TaskProgress } from '@features/tasks/task-progress';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { AuthService } from '../../core/auth/auth.service';
-import {
-  CreateProjectPayload,
-  Project,
-  UpdateProjectPayload,
-} from '../../shared/models/project';
+import { environment } from '@env/environment';
+import { AuthService } from '@core/auth/auth.service';
+import { CreateProjectPayload, Project, UpdateProjectPayload } from '@shared/models/project';
 
 interface ApiProject {
   id: number | string;
@@ -60,17 +56,16 @@ export class ProjectStore {
     this._loading.set(true);
     this._error.set(null);
 
-    this.listProjectOptions()
-      .subscribe({
-        next: (projects) => {
-          this._projects.set(projects);
-          this._loading.set(false);
-        },
-        error: (err: HttpErrorResponse) => {
-          this._error.set(err.error?.message ?? 'Failed to load projects');
-          this._loading.set(false);
-        },
-      });
+    this.listProjectOptions().subscribe({
+      next: (projects) => {
+        this._projects.set(projects);
+        this._loading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        this._error.set(err.error?.message ?? 'Failed to load projects');
+        this._loading.set(false);
+      },
+    });
   }
 
   listProjectOptions(): Observable<Project[]> {
@@ -135,9 +130,10 @@ export class ProjectStore {
       name: raw.name,
       description: raw.description ?? '',
       owner: raw.owner?.name ?? 'Unassigned',
-      counts: raw.tasks_count != null && raw.done_tasks_count != null
-        ? { total: raw.tasks_count, done: raw.done_tasks_count }
-        : undefined,
+      counts:
+        raw.tasks_count != null && raw.done_tasks_count != null
+          ? { total: raw.tasks_count, done: raw.done_tasks_count }
+          : undefined,
       memberCount: 1,
       status: 'active',
     };

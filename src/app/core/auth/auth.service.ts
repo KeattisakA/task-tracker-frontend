@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, Subscription, catchError, finalize, of, tap, timeout } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { environment } from '@env/environment';
 
 export interface LoginResponse {
   access_token: string;
@@ -21,9 +21,7 @@ export class AuthService {
   private readonly tokenKey = 'auth_token';
   private readonly userKey = 'auth_user';
 
-  private readonly _token = signal<string | null>(
-    localStorage.getItem(this.tokenKey),
-  );
+  private readonly _token = signal<string | null>(localStorage.getItem(this.tokenKey));
   private readonly _user = signal<AuthUser | null>(this.readStoredUser());
 
   private profileRequest?: Subscription;
@@ -48,36 +46,35 @@ export class AuthService {
     if (!this._token() || this._profileState() === 'loading') return;
 
     this._profileState.set('loading');
-    this.profileRequest = this.http.get<{ data: AuthUser }>(`${environment.apiUrl}/me`).pipe(
-      timeout(15_000),
-    ).subscribe({
-      next: ({ data }) => {
-        if (!data?.id) {
-          this._profileState.set('failed');
-          return;
-        }
-        this._user.set(data);
-        this._profileState.set('ready');
-        localStorage.setItem(this.userKey, JSON.stringify(data));
-      },
-      error: () => {
-        // A 401 has already cleared the session in the auth interceptor.
-        if (this._token()) this._profileState.set('failed');
-      },
-    });
+    this.profileRequest = this.http
+      .get<{ data: AuthUser }>(`${environment.apiUrl}/me`)
+      .pipe(timeout(15_000))
+      .subscribe({
+        next: ({ data }) => {
+          if (!data?.id) {
+            this._profileState.set('failed');
+            return;
+          }
+          this._user.set(data);
+          this._profileState.set('ready');
+          localStorage.setItem(this.userKey, JSON.stringify(data));
+        },
+        error: () => {
+          // A 401 has already cleared the session in the auth interceptor.
+          if (this._token()) this._profileState.set('failed');
+        },
+      });
   }
 
   login(email: string, password: string): Observable<LoginResponse> {
-    return this.http
-      .post<LoginResponse>(`${environment.apiUrl}/login`, { email, password })
-      .pipe(
-        tap((res) => {
-          this.resetProfile();
-          localStorage.setItem(this.tokenKey, res.access_token);
-          this._token.set(res.access_token);
-          this.loadCurrentUser();
-        }),
-      );
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/login`, { email, password }).pipe(
+      tap((res) => {
+        this.resetProfile();
+        localStorage.setItem(this.tokenKey, res.access_token);
+        this._token.set(res.access_token);
+        this.loadCurrentUser();
+      }),
+    );
   }
 
   logout(): Observable<unknown> {

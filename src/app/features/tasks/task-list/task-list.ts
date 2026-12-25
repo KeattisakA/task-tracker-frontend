@@ -1,5 +1,5 @@
 import { TaskDueDate } from '../task-due-date';
-import { EmptyState, ErrorState } from '../../../shared/ui/states';
+import { EmptyState, ErrorState } from '@shared/ui/states';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { ChangeDetectionStrategy, Component, inject, isDevMode, signal } from '@angular/core';
@@ -26,7 +26,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { TaskPage, TaskStatus } from '../../../shared/models/task';
+import { TaskPage, TaskStatus } from '@shared/models/task';
 import { TaskCard } from '../task-card/task-card';
 import { TaskStore } from '../task.store';
 

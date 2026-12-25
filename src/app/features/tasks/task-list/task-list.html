@@ -37,7 +37,11 @@
       @if (search.value.trim() || status.value) {
         <app-empty-state title="No matching tasks." message="Try another title or status." />
       } @else {
-        <app-empty-state title="No tasks yet" message="Use New Task to add your first task." />
+        <app-empty-state title="No tasks yet" message="Create your first task to get started.">
+          <a matButton="filled" routerLink="/tasks/new">
+            <mat-icon fontSet="material-symbols-outlined">add</mat-icon>Create first task
+          </a>
+        </app-empty-state>
       }
     } @else if (isDesktop()) {
       <div class="table-wrap">
