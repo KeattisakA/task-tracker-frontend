@@ -4,7 +4,7 @@
       <span>#{{ task().id }}</span>
       <span class="badge" [attr.data-status]="task().status">{{ task().status }}</span>
     </div>
-    <h2 mat-card-title>{{ task().taskName }}</h2>
+    <h2 mat-card-title>{{ task().title }}</h2>
     @if (task().description) {
       <p>{{ task().description }}</p>
     }
