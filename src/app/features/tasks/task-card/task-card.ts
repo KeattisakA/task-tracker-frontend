@@ -4,6 +4,8 @@ import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
 import { Task } from '@shared/models/task';
 
+const unusedTaskTitle = 'CI drill';
+
 @Component({
   imports: [TaskDueDate, RouterLink, MatCardModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
