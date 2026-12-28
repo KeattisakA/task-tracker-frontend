@@ -11,8 +11,10 @@ describe('TaskDetail', () => {
   let fixture: ComponentFixture<TaskDetail>;
   let http: HttpTestingController;
   const member = { id: 1, name: 'Member A', role: 'member' };
+  const currentUser = signal(member);
 
   beforeEach(async () => {
+    currentUser.set(member);
     await TestBed.configureTestingModule({
       imports: [TaskDetail],
       providers: [
@@ -21,7 +23,7 @@ describe('TaskDetail', () => {
         provideHttpClientTesting(),
         {
           provide: AuthService,
-          useValue: { isAuthenticated: signal(true), user: signal(member) },
+          useValue: { isAuthenticated: signal(true), user: currentUser },
         },
       ],
     }).compileComponents();
@@ -55,6 +57,8 @@ describe('TaskDetail', () => {
     );
     expect(page.textContent).not.toContain('Cached task');
     expect(page.querySelector('.edit-link')).toBeNull();
+    expect(page.querySelector('app-task-comments')).toBeNull();
+    http.expectNone('/api/tasks/7/comments');
   });
 
   it('shows Task Not Found when the API returns 404', async () => {
@@ -80,8 +84,16 @@ describe('TaskDetail', () => {
     await openTask('7');
     http.expectOne('/api/tasks/7').flush({ data: task });
     fixture.detectChanges();
+    http.expectOne('/api/tasks/7/comments').flush({
+      data: [{ id: 11, task_id: 7, author: owner, body: 'Check this task' }],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    });
+    fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('.edit-link, .danger, form')).toBeNull();
+    expect(root.querySelector('.edit-link, .danger, .assignment form')).toBeNull();
+    expect(root.querySelector('app-task-comments')?.textContent).toContain('Check this task');
+    expect(root.querySelector('app-task-comments textarea')).toBeTruthy();
+    expect(root.querySelector('app-task-comments .delete-comment')).toBeNull();
     const done = root.querySelectorAll('button')[2];
     done.click();
     fixture.detectChanges();
@@ -102,6 +114,22 @@ describe('TaskDetail', () => {
     expect(root.querySelector('[data-due="done"]')).toBeTruthy();
   });
 
+  it('lets an admin moderate a comment without a known author on another project', async () => {
+    currentUser.set({ id: 9, name: 'Admin', role: 'admin' });
+    await openTask('7');
+    http.expectOne('/api/tasks/7').flush({ data: task });
+    fixture.detectChanges();
+    http.expectOne('/api/users').flush({ data: [member, owner] });
+    http.expectOne('/api/tasks/7/comments').flush({
+      data: [{ id: 15, task_id: 7, author: null, body: 'Legacy comment' }],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    });
+    fixture.detectChanges();
+    const comments = fixture.nativeElement.querySelector('app-task-comments');
+    expect(comments.textContent).toContain('Unknown author');
+    expect(comments.querySelector('.delete-comment')).toBeTruthy();
+  });
+
   async function openAsOwner() {
     await openTask('7');
     http
@@ -109,7 +137,12 @@ describe('TaskDetail', () => {
       .flush({ data: { ...task, project: { ...task.project, owner: member } } });
     fixture.detectChanges();
     http.expectOne('/api/users').flush({ data: [member, owner, { id: 4, role: 'admin' }] });
+    http.expectOne('/api/tasks/7/comments').flush({
+      data: [{ id: 12, task_id: 7, author: owner, body: 'A comment by another member' }],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    });
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-task-comments .delete-comment')).toBeTruthy();
   }
 
   it('lets owners assign a different member and displays 422 errors', async () => {
@@ -117,7 +150,7 @@ describe('TaskDetail', () => {
     const detail = fixture.componentInstance;
     expect(detail.assignableUsers()).toEqual([owner]);
     detail.assignForm.controls.assignee_id.setValue('2');
-    const submit = fixture.nativeElement.querySelector('button[type="submit"]');
+    const submit = fixture.nativeElement.querySelector('.assignment button[type="submit"]');
     submit.click();
     const req = http.expectOne('/api/tasks/7/assign');
     expect(req.request.body).toEqual({ assignee_id: 2 });

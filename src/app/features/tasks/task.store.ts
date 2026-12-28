@@ -5,8 +5,10 @@ import { EMPTY, Observable, expand, finalize, map, reduce, tap } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthService, AuthUser } from '@core/auth/auth.service';
 import {
+  CommentPage,
   CreateTaskPayload,
   Task,
+  TaskComment,
   TaskPage,
   TaskStatus,
   UpdateTaskPayload,
@@ -118,6 +120,19 @@ export class TaskStore {
       ),
       reduce((tasks, { data }) => tasks.concat(data), [] as Task[]),
     );
+  }
+
+  listComments(taskId: string, page = 1): Observable<CommentPage> {
+    const params = page === 1 ? new HttpParams() : new HttpParams().set('page', page);
+    return this.http.get<CommentPage>(`${this.tasksUrl}/${taskId}/comments`, { params });
+  }
+
+  addComment(taskId: string, body: string): Observable<TaskComment> {
+    return this.http.post<TaskComment>(`${this.tasksUrl}/${taskId}/comments`, { body });
+  }
+
+  deleteComment(commentId: number): Observable<unknown> {
+    return this.http.delete(`${environment.apiUrl}/comments/${commentId}`);
   }
 
   loadUsers(): void {

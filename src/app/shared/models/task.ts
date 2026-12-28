@@ -23,6 +23,18 @@ export interface TaskPage {
   };
 }
 
+export interface TaskComment {
+  id: number;
+  task_id: number;
+  body: string;
+  author: { id: number; name: string } | null;
+}
+
+export interface CommentPage {
+  data: TaskComment[];
+  meta: TaskPage['meta'];
+}
+
 export interface CreateTaskPayload {
   project_id: number;
   title: string;

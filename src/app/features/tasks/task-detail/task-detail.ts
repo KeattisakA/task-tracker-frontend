@@ -26,9 +26,11 @@ import { AuthService } from '@core/auth/auth.service';
 import { TaskStatus } from '@shared/models/task';
 import { ConfirmDialog } from '@shared/ui/confirm-dialog/confirm-dialog';
 import { TaskStore } from '../task.store';
+import { TaskComments } from '../task-comments/task-comments';
 
 @Component({
   imports: [
+    TaskComments,
     TaskDueDate,
     ErrorState,
     RouterLink,
