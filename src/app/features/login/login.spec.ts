@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { AuthService, LoginResponse } from '@core/auth/auth.service';
 import { Login } from './login';
@@ -8,15 +8,12 @@ describe('Login', () => {
   function setup() {
     const response = new Subject<LoginResponse>();
     const login = vi.fn(() => response);
-    const navigate = vi.fn();
     TestBed.configureTestingModule({
       imports: [Login],
-      providers: [
-        { provide: AuthService, useValue: { login } },
-        { provide: Router, useValue: { navigate } },
-      ],
+      providers: [{ provide: AuthService, useValue: { login } }, provideRouter([])],
     });
 
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;

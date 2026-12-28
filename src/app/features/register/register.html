@@ -1,0 +1,110 @@
+<section class="login-wrapper" aria-labelledby="register-title">
+  <mat-card class="login-card" appearance="outlined">
+    <div class="login-art" aria-hidden="true">
+      <span>Task Tracker</span>
+      <p>One task<br />at a time<span>.</span></p>
+    </div>
+    <div class="login-panel">
+      <header class="login-header">
+        <h1 mat-card-title id="register-title">Create an account</h1>
+        <p mat-card-subtitle>Start tracking your projects and tasks.</p>
+      </header>
+
+      @if (errorMessage(); as err) {
+        <app-error-state [message]="err" />
+      }
+
+      <form
+        class="login-form"
+        [formGroup]="form"
+        (ngSubmit)="onSubmit()"
+        [attr.aria-busy]="loading()"
+      >
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Name</mat-label>
+          <input
+            matInput
+            id="name"
+            autocomplete="name"
+            formControlName="name"
+            [readOnly]="loading()"
+          />
+          @if (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) {
+            <mat-error>Name is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error>Use at most 255 characters.</mat-error>
+          } @else if (form.controls.name.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Email</mat-label>
+          <input
+            matInput
+            id="email"
+            type="email"
+            autocomplete="email"
+            formControlName="email"
+            placeholder="you@example.com"
+            [readOnly]="loading()"
+          />
+          @if (form.controls.email.hasError('required')) {
+            <mat-error>Email is required.</mat-error>
+          } @else if (form.controls.email.hasError('maxlength')) {
+            <mat-error>Use at most 255 characters.</mat-error>
+          } @else if (form.controls.email.hasError('email')) {
+            <mat-error>Please enter a valid email address.</mat-error>
+          } @else if (form.controls.email.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            id="password"
+            type="password"
+            autocomplete="new-password"
+            formControlName="password"
+            [readOnly]="loading()"
+          />
+          <mat-hint>Use at least 8 characters.</mat-hint>
+          @if (form.controls.password.hasError('required')) {
+            <mat-error>Password is required.</mat-error>
+          } @else if (form.controls.password.hasError('minlength')) {
+            <mat-error>Use at least 8 characters.</mat-error>
+          } @else if (form.controls.password.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Confirm password</mat-label>
+          <input
+            matInput
+            id="password_confirmation"
+            type="password"
+            autocomplete="new-password"
+            formControlName="password_confirmation"
+            [errorStateMatcher]="confirmationMatcher"
+            [readOnly]="loading()"
+          />
+          @if (form.controls.password_confirmation.hasError('required')) {
+            <mat-error>Please confirm your password.</mat-error>
+          } @else if (form.hasError('mismatch')) {
+            <mat-error>Passwords do not match.</mat-error>
+          } @else if (form.controls.password_confirmation.errors?.['server']; as msg) {
+            <mat-error>{{ msg }}</mat-error>
+          }
+        </mat-form-field>
+
+        <button matButton="filled" type="submit" [disabled]="loading()">
+          {{ loading() ? 'Creating account...' : 'Create account' }}
+        </button>
+      </form>
+      <p class="auth-switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+    </div>
+  </mat-card>
+</section>

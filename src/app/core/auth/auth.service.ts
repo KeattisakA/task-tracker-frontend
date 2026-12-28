@@ -8,6 +8,13 @@ export interface LoginResponse {
   token_type: string;
 }
 
+export interface Registration {
+  name: string;
+  email: string;
+  password: string;
+  password_confirmation: string;
+}
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -67,14 +74,25 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/login`, { email, password }).pipe(
-      tap((res) => {
-        this.resetProfile();
-        localStorage.setItem(this.tokenKey, res.access_token);
-        this._token.set(res.access_token);
-        this.loadCurrentUser();
-      }),
-    );
+    return this.http
+      .post<LoginResponse>(`${environment.apiUrl}/login`, { email, password })
+      .pipe(tap((res) => this.startSession(res)));
+  }
+
+  register(data: Registration): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(`${environment.apiUrl}/register`, data)
+      .pipe(tap((res) => this.startSession(res)));
+  }
+
+  private startSession(response: LoginResponse): void {
+    if (!response?.access_token) {
+      throw new Error('Missing access token');
+    }
+    this.resetProfile();
+    localStorage.setItem(this.tokenKey, response.access_token);
+    this._token.set(response.access_token);
+    this.loadCurrentUser();
   }
 
   logout(): Observable<unknown> {
