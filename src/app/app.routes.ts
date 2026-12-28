@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadComponent: () => import('@features/login/login').then((m) => m.Login),
       },
       {
+        path: 'register',
+        canActivate: [guestGuard],
+        loadComponent: () => import('@features/register/register').then((m) => m.Register),
+      },
+      {
         path: '**',
         loadComponent: () => import('@features/not-found/not-found').then((m) => m.NotFound),
       },

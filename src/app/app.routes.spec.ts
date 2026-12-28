@@ -98,19 +98,60 @@ describe('Authentication routes', () => {
     expect(tasks.getAttribute('aria-current')).toBe('page');
   });
 
-  it('redirects a user with a stored token from login to tasks', async () => {
-    localStorage.setItem('auth_token', 'active-token');
+  it('links login to registration and starts a session using the returned token', async () => {
     await harness.navigateByUrl('/login');
-
-    expect(TestBed.inject(Router).url).toBe('/tasks');
-    http.expectOne('/api/me').flush({ data: { id: 1, name: 'User', role: 'member' } });
-    http.expectOne('/api/tasks/done-count').flush({ done_count: 27 });
-    const tasks = http.expectOne('/api/tasks');
-    expect(tasks.request.headers.get('Authorization')).toBe('Bearer active-token');
-    tasks.flush({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } });
+    const root = harness.routeNativeElement!;
+    root.querySelector<HTMLAnchorElement>('app-login a[href="/register"]')!.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(harness.routeNativeElement?.querySelector('.done')?.textContent).toContain('Done: 27');
+    expect(TestBed.inject(Router).url).toBe('/register');
+    expect(root.querySelector('app-register a[href="/login"]')).toBeTruthy();
+    const account = {
+      name: 'มะลิ',
+      email: 'mali@example.test',
+      password: 'test-pass',
+      password_confirmation: 'test-pass',
+    };
+    for (const [field, value] of Object.entries(account)) {
+      const input = root.querySelector<HTMLInputElement>(`app-register #${field}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    root.querySelector<HTMLButtonElement>('app-register button[type="submit"]')!.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/register' });
+    expect(request.request.body).toEqual(account);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({ access_token: 'new-token', token_type: 'Bearer' });
+    const profile = http.expectOne('/api/me');
+    expect(profile.request.headers.get('Authorization')).toBe('Bearer new-token');
+    profile.flush({ data: { id: 7, name: account.name, email: account.email, role: 'member' } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/tasks');
+    expect(localStorage.getItem('auth_token')).toBe('new-token');
+    expect(TestBed.inject(AuthService).user()?.name).toBe(account.name);
+    http.expectOne('/api/tasks/done-count').flush({ done_count: 0 });
+    http
+      .expectOne('/api/tasks')
+      .flush({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } });
   });
+
+  it.each(['/login', '/register'])(
+    'redirects a user with a stored token from %s to tasks',
+    async (url) => {
+      localStorage.setItem('auth_token', 'active-token');
+      await harness.navigateByUrl(url);
+
+      expect(TestBed.inject(Router).url).toBe('/tasks');
+      http.expectOne('/api/me').flush({ data: { id: 1, name: 'User', role: 'member' } });
+      http.expectOne('/api/tasks/done-count').flush({ done_count: 27 });
+      const tasks = http.expectOne('/api/tasks');
+      expect(tasks.request.headers.get('Authorization')).toBe('Bearer active-token');
+      tasks.flush({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } });
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('.done')?.textContent).toContain('Done: 27');
+    },
+  );
 
   it.each([false, true])(
     'retries only /me after a failure with cached profile=%s',
