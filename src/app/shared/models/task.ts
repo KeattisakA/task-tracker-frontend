@@ -35,6 +35,20 @@ export interface CommentPage {
   meta: TaskPage['meta'];
 }
 
+export interface TaskAttachment {
+  id: number;
+  task_id: number;
+  original_name: string;
+  size: number;
+  created_at: string;
+  can_delete: boolean;
+}
+
+export interface AttachmentPage {
+  data: TaskAttachment[];
+  meta: TaskPage['meta'];
+}
+
 export interface CreateTaskPayload {
   project_id: number;
   title: string;

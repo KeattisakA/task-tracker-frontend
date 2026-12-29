@@ -1,13 +1,15 @@
 import { TaskProgress } from './task-progress';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, effect, inject, isDevMode, signal } from '@angular/core';
-import { EMPTY, Observable, expand, finalize, map, reduce, tap } from 'rxjs';
+import { EMPTY, Observable, expand, finalize, from, map, of, reduce, switchMap, tap } from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthService, AuthUser } from '@core/auth/auth.service';
 import {
+  AttachmentPage,
   CommentPage,
   CreateTaskPayload,
   Task,
+  TaskAttachment,
   TaskComment,
   TaskPage,
   TaskStatus,
@@ -120,6 +122,68 @@ export class TaskStore {
       ),
       reduce((tasks, { data }) => tasks.concat(data), [] as Task[]),
     );
+  }
+
+  listAttachments(taskId: string, page = 1): Observable<AttachmentPage> {
+    const params = page === 1 ? new HttpParams() : new HttpParams().set('page', page);
+    return this.http.get<AttachmentPage>(`${this.tasksUrl}/${taskId}/attachments`, { params });
+  }
+
+  uploadAttachment(taskId: string, file: File): Observable<{ data: TaskAttachment }> {
+    const data = new FormData();
+    data.append('file', file);
+    return this.http.post<{ data: TaskAttachment }>(`${this.tasksUrl}/${taskId}/attachments`, data);
+  }
+
+  shareAttachment(id: number): Observable<{ url: string; expiresAt: number }> {
+    const requestedAt = Date.now();
+    return this.http
+      .get<{ download_url: string; expires_in: string }>(
+        `${environment.apiUrl}/attachments/${id}/signed-url`,
+        { observe: 'response' },
+      )
+      .pipe(
+        map(({ body, headers }) => {
+          if (!body) throw new Error('Missing share link');
+          const url = new URL(body.download_url);
+          if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Invalid share link');
+
+          // Laravel signs an absolute Unix timestamp. S3 uses the lifetime in the API response.
+          const expires = url.searchParams.get('expires');
+          const minutes = body.expires_in.match(/^(\d+) minutes?$/)?.[1];
+          const issuedAt = Date.parse(headers.get('Date') ?? '') || requestedAt;
+          const expiresAt =
+            expires === null ? issuedAt + Number(minutes) * 60000 : Number(expires) * 1000;
+          if (!Number.isFinite(new Date(expiresAt).getTime())) throw new Error('Invalid expiry');
+          return { url: body.download_url, expiresAt };
+        }),
+      );
+  }
+
+  downloadAttachment(id: number): Observable<Blob | URL> {
+    return this.http
+      .get(`${environment.apiUrl}/attachments/${id}/download`, {
+        observe: 'response',
+        responseType: 'blob',
+      })
+      .pipe(
+        switchMap(({ body, headers }) => {
+          if (!body) throw new Error('Missing attachment');
+          // Local storage streams the file. S3 returns a short-lived download URL.
+          if (!headers.get('Content-Type')?.startsWith('application/json')) return of(body);
+          return from(body.text()).pipe(
+            map((json) => {
+              const url = new URL(JSON.parse(json).download_url);
+              if (url.protocol !== 'https:') throw new Error('Invalid download URL');
+              return url;
+            }),
+          );
+        }),
+      );
+  }
+
+  deleteAttachment(id: number): Observable<unknown> {
+    return this.http.delete(`${environment.apiUrl}/attachments/${id}`);
   }
 
   listComments(taskId: string, page = 1): Observable<CommentPage> {

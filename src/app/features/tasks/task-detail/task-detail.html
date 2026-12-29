@@ -134,6 +134,7 @@
         </div>
       }
     </mat-card>
+    <app-task-attachments [taskId]="current.id" />
     <app-task-comments [taskId]="current.id" [canManage]="canManageTask()" />
   }
 </section>

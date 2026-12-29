@@ -29,6 +29,8 @@ const messages: Record<string, string> = {
   'PATCH /tasks/:id/status': 'Task status updated.',
   'POST /tasks/:id/comments': 'Comment posted.',
   'DELETE /comments/:id': 'Comment deleted.',
+  'POST /tasks/:id/attachments': 'File uploaded.',
+  'DELETE /attachments/:id': 'Attachment deleted.',
 };
 
 function failureMessage(status: number, path: string) {
