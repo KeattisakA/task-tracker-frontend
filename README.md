@@ -2,6 +2,35 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
+## Docker with the Laravel backend
+
+The two repositories have separate Compose projects. Start the configured backend first so it creates the `task-tracker_default` network and runs the Laravel `app` and `queue` services. From the frontend repository, assuming the backend is in `../backend`:
+
+```sh
+docker compose -f ../backend/docker-compose.yml up -d
+docker compose up -d --build --wait
+docker compose ps
+```
+
+If the backend is already running, skip the first command. Open [Task Tracker](http://localhost:8080/). The port is bound to loopback. Set `FRONTEND_PORT` in the shell before starting Compose to choose a different host port.
+
+Node.js 22 builds Angular in the first stage. The final image runs unprivileged Nginx and serves the production bundle. Rebuild with `docker compose up -d --build --wait` after editing the app. For live reload, keep using `ng serve` on port 4200.
+
+Nginx serves Angular routes such as `/register` even on refresh. It proxies `/api` to `http://app:8000` through the shared Docker network, preserving the original host, port and query string for signed links. The browser uses the same origin for the UI and API. Nginx accepts request bodies up to 8 MB so Laravel can handle 5 MB attachments plus multipart headers.
+
+### Verify and stop
+
+The frontend health check verifies that Nginx serves the Angular entry page. To check Laravel separately, run these commands without an authentication token:
+
+```sh
+curl -i http://localhost:8080/register
+curl -i -H "Accept: application/json" http://localhost:8080/api/user
+```
+
+Expect HTML with status 200 for the first request and a JSON 401 response for the second. A 502 usually means the `app` service is unavailable. Check `docker compose -f ../backend/docker-compose.yml ps` and `docker compose logs frontend`.
+
+Run `docker compose down` from the frontend folder to remove only the frontend. If stopping both projects, bring the frontend down first so the backend can remove its network.
+
 ## Development server
 
 To start a local development server, run:
