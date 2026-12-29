@@ -27,9 +27,11 @@ import { TaskStatus } from '@shared/models/task';
 import { ConfirmDialog } from '@shared/ui/confirm-dialog/confirm-dialog';
 import { TaskStore } from '../task.store';
 import { TaskComments } from '../task-comments/task-comments';
+import { TaskAttachments } from '../task-attachments/task-attachments';
 
 @Component({
   imports: [
+    TaskAttachments,
     TaskComments,
     TaskDueDate,
     ErrorState,

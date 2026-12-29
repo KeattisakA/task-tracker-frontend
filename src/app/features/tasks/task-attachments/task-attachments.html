@@ -1,0 +1,130 @@
+<mat-card appearance="outlined" role="region" aria-labelledby="attachment-title">
+  <header>
+    <h2 id="attachment-title">Attachments</h2>
+    @if (result(); as page) {
+      <span class="count">{{ page.meta.total }}</span>
+    }
+  </header>
+  @if (result()) {
+    <div class="picker">
+      <input
+        hidden
+        #picker
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,.docx"
+        (change)="select(picker)"
+      />
+      <button
+        type="button"
+        matButton="outlined"
+        [disabled]="!!pending()"
+        (click)="picker.click()"
+        aria-describedby="file-hint"
+      >
+        <mat-icon fontSet="material-symbols-outlined">attach_file</mat-icon>
+        {{ selected() ? 'Change file' : 'Choose file' }}
+      </button>
+      <p id="file-hint">PDF, JPG, PNG or DOCX · Up to 5 MB</p>
+    </div>
+    @if (selected(); as file) {
+      <div class="selection">
+        <div class="info">
+          <strong>{{ file.name }}</strong>
+          <p>{{ formatSize(file.size) }}</p>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            matButton="text"
+            [disabled]="!!pending()"
+            (click)="selected.set(null); error.set(null)"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="upload"
+            matButton="filled"
+            [disabled]="!!pending()"
+            (click)="upload()"
+          >
+            {{ pending() === 'upload' ? 'Uploading...' : 'Upload' }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+  @if (error(); as message) {
+    <app-error-state [message]="message" [retryable]="!result()" (retry)="load()" />
+  }
+  @if (pending() === 'load') {
+    <p role="status">Loading attachments...</p>
+  } @else if (result(); as page) {
+    @if (pending() === 'download') {
+      <p role="status">Preparing download...</p>
+    } @else if (pending() === 'delete') {
+      <p role="status">Deleting file...</p>
+    }
+    <ul>
+      @for (file of page.data; track file.id) {
+        <li>
+          <mat-icon fontSet="material-symbols-outlined" class="file-icon">description</mat-icon>
+          <div class="info">
+            <strong>{{ file.original_name }}</strong>
+            <p>{{ formatSize(file.size) }} · {{ file.created_at | date: 'mediumDate' }}</p>
+          </div>
+          <div class="actions">
+            <button
+              matButton="text"
+              type="button"
+              class="share-link"
+              [attr.aria-label]="'Share link for ' + file.original_name"
+              [disabled]="!!pending()"
+              (click)="share(file)"
+            >
+              <mat-icon fontSet="material-symbols-outlined">link</mat-icon>
+              Share Link
+            </button>
+            <button
+              matIconButton
+              type="button"
+              class="download"
+              title="Download"
+              [attr.aria-label]="'Download ' + file.original_name"
+              [disabled]="!!pending()"
+              (click)="download(file)"
+            >
+              <mat-icon fontSet="material-symbols-outlined">download</mat-icon>
+            </button>
+            @if (file.can_delete) {
+              <button
+                matIconButton
+                type="button"
+                class="delete-file"
+                title="Delete"
+                [attr.aria-label]="'Delete ' + file.original_name"
+                [disabled]="!!pending()"
+                (click)="confirmDelete(file)"
+              >
+                <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty" role="status">No attachments yet.</li>
+      }
+    </ul>
+    @if (page.meta.last_page > 1) {
+      <mat-paginator
+        aria-label="Attachment pages"
+        [pageSize]="page.meta.per_page ?? 10"
+        [length]="page.meta.total"
+        [pageIndex]="page.meta.current_page - 1"
+        [hidePageSize]="true"
+        [disabled]="!!pending()"
+        (page)="load($event.pageIndex + 1)"
+      />
+    }
+  }
+</mat-card>

@@ -59,6 +59,8 @@ describe('TaskDetail', () => {
     expect(page.querySelector('.edit-link')).toBeNull();
     expect(page.querySelector('app-task-comments')).toBeNull();
     http.expectNone('/api/tasks/7/comments');
+    http.expectNone('/api/tasks/7/attachments');
+    expect(page.querySelector('app-task-attachments')).toBeNull();
   });
 
   it('shows Task Not Found when the API returns 404', async () => {
@@ -84,6 +86,19 @@ describe('TaskDetail', () => {
     await openTask('7');
     http.expectOne('/api/tasks/7').flush({ data: task });
     fixture.detectChanges();
+    http.expectOne('/api/tasks/7/attachments').flush({
+      data: [
+        {
+          id: 1,
+          task_id: 7,
+          original_name: 'Owner.pdf',
+          size: 20,
+          created_at: '2026-12-25T00:00:00Z',
+          can_delete: false,
+        },
+      ],
+      meta: { current_page: 1, last_page: 1, total: 1 },
+    });
     http.expectOne('/api/tasks/7/comments').flush({
       data: [{ id: 11, task_id: 7, author: owner, body: 'Check this task' }],
       meta: { current_page: 1, last_page: 1, total: 1 },
@@ -91,6 +106,9 @@ describe('TaskDetail', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('.edit-link, .danger, .assignment form')).toBeNull();
+    expect(root.querySelector('app-task-attachments')?.textContent).toContain('Owner.pdf');
+    expect(root.querySelector('app-task-attachments .delete-file')).toBeNull();
+    expect(root.querySelector('app-task-attachments .download')).toBeTruthy();
     expect(root.querySelector('app-task-comments')?.textContent).toContain('Check this task');
     expect(root.querySelector('app-task-comments textarea')).toBeTruthy();
     expect(root.querySelector('app-task-comments .delete-comment')).toBeNull();
@@ -120,6 +138,10 @@ describe('TaskDetail', () => {
     http.expectOne('/api/tasks/7').flush({ data: task });
     fixture.detectChanges();
     http.expectOne('/api/users').flush({ data: [member, owner] });
+    http.expectOne('/api/tasks/7/attachments').flush({
+      data: [],
+      meta: { current_page: 1, last_page: 1, total: 0 },
+    });
     http.expectOne('/api/tasks/7/comments').flush({
       data: [{ id: 15, task_id: 7, author: null, body: 'Legacy comment' }],
       meta: { current_page: 1, last_page: 1, total: 1 },
@@ -137,6 +159,10 @@ describe('TaskDetail', () => {
       .flush({ data: { ...task, project: { ...task.project, owner: member } } });
     fixture.detectChanges();
     http.expectOne('/api/users').flush({ data: [member, owner, { id: 4, role: 'admin' }] });
+    http.expectOne('/api/tasks/7/attachments').flush({
+      data: [],
+      meta: { current_page: 1, last_page: 1, total: 0 },
+    });
     http.expectOne('/api/tasks/7/comments').flush({
       data: [{ id: 12, task_id: 7, author: owner, body: 'A comment by another member' }],
       meta: { current_page: 1, last_page: 1, total: 1 },

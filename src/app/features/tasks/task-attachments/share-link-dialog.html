@@ -1,0 +1,54 @@
+<h2 mat-dialog-title>Share Link</h2>
+<mat-dialog-content>
+  <p class="filename">{{ file.original_name }}</p>
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  } @else if (link(); as current) {
+    @if (seconds() > 0) {
+      <p>Anyone with this link can download the file without signing in for 15 minutes.</p>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Download link</mat-label>
+        <textarea
+          matInput
+          #linkField
+          readonly
+          rows="3"
+          [value]="current.url"
+          (focus)="linkField.select()"
+        ></textarea>
+      </mat-form-field>
+      <p class="expiry">
+        Expires at {{ current.expiresAt | date: 'mediumTime' }}
+        <span role="timer">({{ countdown() }} left)</span>
+      </p>
+      @if (copyState() === 'manual') {
+        <p role="alert">Clipboard unavailable. Select the link and copy it manually.</p>
+      } @else if (copyState() === 'copied') {
+        <p role="status">Link copied.</p>
+      }
+    } @else {
+      <p role="status">This link has expired.</p>
+    }
+  } @else {
+    <p role="status">Creating share link...</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton="text" type="button" mat-dialog-close>Close</button>
+  @if (error() || (link() && !seconds())) {
+    <button matButton="filled" type="button" class="regenerate" (click)="generate()">
+      {{ error() ? 'Try again' : 'Generate new link' }}
+    </button>
+  } @else if (link()) {
+    <button
+      matButton="filled"
+      type="button"
+      class="copy-link"
+      [disabled]="copyState() === 'copying'"
+      (click)="copy()"
+    >
+      <mat-icon fontSet="material-symbols-outlined">content_copy</mat-icon>
+      Copy Link
+    </button>
+  }
+</mat-dialog-actions>
