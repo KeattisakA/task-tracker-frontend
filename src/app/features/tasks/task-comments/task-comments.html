@@ -1,0 +1,85 @@
+<mat-card appearance="outlined" role="region" aria-labelledby="comments-title">
+  <header>
+    <h2 id="comments-title">Comments</h2>
+    @if (result(); as page) {
+      <span class="count">{{ page.meta.total }}</span>
+    }
+  </header>
+
+  @if (result()) {
+    <form [formGroup]="form" #editor="ngForm" (ngSubmit)="post(editor)">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Add a comment</mat-label>
+        <textarea
+          matInput
+          formControlName="body"
+          rows="3"
+          [readOnly]="pending() !== null"
+        ></textarea>
+        <mat-hint align="end">{{ body.value.length }} / {{ maxLength }}</mat-hint>
+        @if (body.hasError('required') || body.hasError('pattern')) {
+          <mat-error>Enter a comment.</mat-error>
+        } @else if (body.hasError('maxlength')) {
+          <mat-error>Use at most 1,000 characters.</mat-error>
+        } @else if (body.errors?.['server']; as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="pending() !== null">
+        {{ pending() === 'post' ? 'Posting...' : 'Post comment' }}
+      </button>
+    </form>
+  }
+
+  @if (error(); as message) {
+    <app-error-state [message]="message" [retryable]="!result()" (retry)="load()" />
+  }
+  @if (pending() === 'load') {
+    <p class="hint" role="status">Loading comments...</p>
+  } @else if (result(); as page) {
+    @if (page.data.length) {
+      <ol>
+        @for (comment of page.data; track comment.id) {
+          <li>
+            <span class="avatar" aria-hidden="true">{{
+              comment.author?.name?.charAt(0) || '?'
+            }}</span>
+            <div class="message">
+              <strong>{{ comment.author?.name || 'Unknown author' }}</strong>
+              <p>{{ comment.body }}</p>
+            </div>
+            @if (pending() === comment.id) {
+              <span class="deleting" role="status">Deleting...</span>
+            } @else if (canDelete(comment)) {
+              <button
+                matIconButton
+                type="button"
+                class="delete-comment"
+                [attr.aria-label]="
+                  'Delete comment by ' + (comment.author?.name || 'Unknown author')
+                "
+                [disabled]="pending() !== null"
+                (click)="confirmDelete(comment)"
+              >
+                <mat-icon fontSet="material-symbols-outlined">delete</mat-icon>
+              </button>
+            }
+          </li>
+        }
+      </ol>
+      @if (page.meta.last_page > 1) {
+        <mat-paginator
+          aria-label="Comment pages"
+          [length]="page.meta.total"
+          [pageSize]="page.meta.per_page ?? 10"
+          [hidePageSize]="true"
+          [disabled]="pending() !== null"
+          [pageIndex]="page.meta.current_page - 1"
+          (page)="load($event.pageIndex + 1)"
+        />
+      }
+    } @else {
+      <p class="hint" role="status">No comments yet. Be the first to comment.</p>
+    }
+  }
+</mat-card>
