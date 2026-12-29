@@ -1,7 +1,18 @@
 import { TaskProgress } from '@features/tasks/task-progress';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { EMPTY, Observable, expand, map, reduce, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  expand,
+  filter,
+  map,
+  reduce,
+  switchMap,
+  tap,
+  timeout,
+  timer,
+} from 'rxjs';
 import { environment } from '@env/environment';
 import { AuthService } from '@core/auth/auth.service';
 import { CreateProjectPayload, Project, UpdateProjectPayload } from '@shared/models/project';
@@ -86,6 +97,43 @@ export class ProjectStore {
     return this.http
       .get<{ data: ApiProject }>(`${this.projectsUrl}/${id}`)
       .pipe(map(({ data }) => this.mapProject(data)));
+  }
+
+  requestReport(projectId: string): Observable<string> {
+    return this.http
+      .post<{ report_id: string }>(`${this.projectsUrl}/${projectId}/report`, {})
+      .pipe(
+        timeout(30000),
+        map((result) => {
+          if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result?.report_id)) {
+            throw new Error('Invalid report ID');
+          }
+          return result.report_id;
+        }),
+      );
+  }
+
+  waitForReport(projectId: string, reportId: string): Observable<Blob> {
+    // Keep requests on the authenticated API, even if Laravel returns an absolute download_url.
+    const url = `${this.projectsUrl}/${projectId}/reports/${reportId}/download`;
+    const check = this.http.get(url, { observe: 'response', responseType: 'blob' });
+    return check.pipe(
+      expand((response) => {
+        if (response.status !== 202) return EMPTY;
+        const seconds = Number(response.headers.get('Retry-After'));
+        const delay = Number.isFinite(seconds) && seconds >= 1 ? seconds : 2;
+        return timer(delay * 1000).pipe(switchMap(() => check));
+      }),
+      filter((response) => response.status !== 202),
+      timeout(120000),
+      map(({ status, headers, body }) => {
+        const type = headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
+        if (status !== 200 || type !== 'text/csv' || !body?.size) {
+          throw new Error('Invalid CSV response');
+        }
+        return body;
+      }),
+    );
   }
 
   createProject(payload: CreateProjectPayload): Observable<Project> {

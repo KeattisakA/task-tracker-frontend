@@ -1,0 +1,45 @@
+<mat-card appearance="outlined" role="region" aria-labelledby="report-title">
+  <div class="summary">
+    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">table_view</mat-icon>
+    <div>
+      <h2 id="report-title">Project Report</h2>
+      <p>CSV summary · {{ fullProject() ? 'All project tasks' : 'Only tasks assigned to you' }}</p>
+      <div role="status">
+        @if (pending()) {
+          {{ pendingId() ? 'Preparing CSV. Checking automatically...' : 'Requesting report...' }}
+        } @else if (ready()) {
+          Report ready to download.
+        }
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button
+      type="button"
+      matButton="outlined"
+      class="generate"
+      [disabled]="pending()"
+      (click)="generate()"
+    >
+      <mat-icon fontSet="material-symbols-outlined">refresh</mat-icon>
+      {{
+        pending()
+          ? 'Generating...'
+          : pendingId()
+            ? 'Check Again'
+            : ready()
+              ? 'Generate New Report'
+              : 'Generate Report'
+      }}
+    </button>
+    @if (ready()) {
+      <button type="button" matButton="filled" class="download-csv" (click)="download()">
+        <mat-icon fontSet="material-symbols-outlined">download</mat-icon>
+        Download CSV
+      </button>
+    }
+  </div>
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+</mat-card>

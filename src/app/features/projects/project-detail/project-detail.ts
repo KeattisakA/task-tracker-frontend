@@ -28,11 +28,13 @@ import { TaskCard } from '@features/tasks/task-card/task-card';
 import { TaskForm } from '@features/tasks/task-form/task-form';
 import { TaskStore } from '@features/tasks/task.store';
 import { ProjectStore } from '../project.store';
+import { ProjectReport } from '../project-report/project-report';
 
 @Component({
   imports: [
     EmptyState,
     ErrorState,
+    ProjectReport,
     RouterLink,
     TaskCard,
     TaskForm,
