@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+mat-card,
+.summary,
+.actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+mat-card {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--surface);
+}
+.summary {
+  flex: 1 1 260px;
+}
+.summary mat-icon {
+  flex: none;
+  color: var(--mat-sys-primary);
+}
+h2 {
+  font: var(--mat-sys-title-medium);
+}
+p,
+[role='status'] {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+[role='status'] {
+  color: var(--mat-sys-primary);
+}
+.actions {
+  flex-wrap: wrap;
+}
+[role='alert'] {
+  flex-basis: 100%;
+  color: var(--mat-sys-error);
+}
+@media (max-width: 520px) {
+  .actions,
+  button {
+    width: 100%;
+  }
+}

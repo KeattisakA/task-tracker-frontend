@@ -52,6 +52,7 @@ describe('ProjectDetail tasks', () => {
 
     const page = harness.routeNativeElement!;
     expect(page.querySelectorAll('app-task-card')).toHaveLength(21);
+    expect(page.querySelector('app-project-report')?.textContent).toContain('All project tasks');
     expect(page.textContent).toContain('First project task');
     expect(page.textContent).toContain('Task found on page two');
     expect(page.textContent).not.toContain('Unrelated task');
@@ -104,8 +105,29 @@ describe('ProjectDetail management', () => {
     http.expectOne(tasksUrl).flush(empty);
     fixture.detectChanges();
     expect(root.textContent).toContain('No visible tasks');
-    expect(root.querySelector('button')).toBeNull();
+    expect(root.querySelector('header button')).toBeNull();
+    expect(root.querySelector('app-project-report')?.textContent).toContain(
+      'Only tasks assigned to you',
+    );
+    expect(root.querySelector('app-project-report button')).not.toBeNull();
     http.expectNone('/api/users');
+  });
+
+  it('shows the full report action only after the owner loads the project', () => {
+    const { http, fixture, root } = setup();
+    expect(root.querySelector('app-project-report')).toBeNull();
+    http.expectOne(projectUrl).flush({ data: project });
+    http.expectOne(tasksUrl).flush(empty);
+    fixture.detectChanges();
+    expect(root.querySelector('app-project-report')?.textContent).toContain('All project tasks');
+    root.querySelector<HTMLButtonElement>('app-project-report button')!.click();
+    http
+      .expectOne({ method: 'POST', url: projectUrl + '/report' })
+      .flush({}, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+    expect(root.querySelector('app-project-report [role="alert"]')?.textContent).toContain(
+      'permission',
+    );
   });
 
   it('retries a project request, then validates edits and clears the description', () => {
